@@ -1,43 +1,62 @@
 # Architecture
 
-This page describes the code as it is now, at the end of phase 0. It grows with each phase.
+This page describes the code as it is at the end of phase 1.
 
-## What exists today
+## One benchmark run
 
 ```mermaid
-flowchart LR
-    subgraph config["switchyard.config"]
-        envfile[".env file"] --> load["load_settings()"]
-        osenv["environment variables"] --> load
-        load --> settings["Settings<br/>paid calls off, cap $0"]
-    end
+flowchart TD
+    cli["switchyard run<br/>(cli.py)"] --> runner["Runner<br/>(runner.py)"]
+    ds[("data/&lt;name&gt;/<br/>manifest.toml + examples.jsonl")] --> load["load_dataset()<br/>validation, line numbers"]
+    load --> splits["SplitData<br/>dev: DevSet<br/>test: needs final_report, logged"]
+    splits --> runner
+    catalog[("config/models.toml<br/>providers, prices, limits")] --> runner
 
-    subgraph providers["switchyard.providers"]
-        req["CompletionRequest"] --> proto{{"Provider protocol<br/>async complete()"}}
-        proto --> mock["MockProvider<br/>hash(model, seed, prompt)"]
-        mock --> comp["Completion<br/>text, tokens, cost, latency"]
-        mock -. scheduled fault .-> errs["ProviderTimeout / RateLimited /<br/>ProviderUnavailable / MalformedResponse"]
-    end
-
-    subgraph guard["git guard"]
-        hook[".githooks/commit-msg"] --> script["scripts/check_attribution.py"]
-        ci["GitHub Actions CI"] --> script
-    end
+    runner --> cache{"exact cache hit?"}
+    cache -- yes --> score
+    cache -- no --> spend["SpendGuard<br/>paid off? reserve under cap"]
+    spend --> retry["call_with_retry<br/>backoff + jitter"]
+    retry --> limiter["RateLimiter<br/>in-flight + per-minute"]
+    limiter --> quota["QuotaGuard<br/>per provider per day"]
+    quota --> adapter["OpenAICompatProvider<br/>Groq / OpenRouter / Gemini / Ollama"]
+    adapter -- named error --> retry
+    adapter --> score["score()<br/>label / JSON fields / exact"]
+    score --> store[("SQLite store<br/>runs, results, budget,<br/>quota, test_access, cache")]
+    store --> summary["summary: accuracy, list cost,<br/>cost per correct, p50/p95"]
 ```
 
-## The pieces
+## Modules
 
-**Settings.** `load_settings()` reads a `.env` file first, then lets real environment variables override it. The result is a frozen pydantic model, which means it cannot be changed after it is built. Invalid values, such as a negative spend cap or `ALLOW_PAID_CALLS=maybe`, fail when settings load, not later in the middle of a run.
+| Module | Job |
+|---|---|
+| `config.py` | Settings from `.env` and the environment. Paid calls off and a $0 cap by default. |
+| `catalog.py` | Loads `config/models.toml`: providers (URL, key, limits, seed support, attempts) and models (free or paid, list prices with source and date). |
+| `providers/base.py` | The request/completion models, the `Provider` protocol, and one error type per failure. |
+| `providers/openai_compat.py` | One HTTP adapter for all four providers. |
+| `providers/mock.py` | The deterministic offline provider used by the tests. |
+| `retry.py` | Backoff with full jitter, honoring `Retry-After`, never retrying permanent errors. |
+| `ratelimit.py` | Client-side limits on calls in flight and on starts per rolling minute. |
+| `guards.py` | The spend and quota guards, each a single atomic SQLite update. |
+| `data/` | Dataset schema and loader, hash splits with the locked test set, and leakage detection. |
+| `scoring.py` | Strict scorers. Two labels or no label is wrong, and truncated answers are wrong. |
+| `cache.py` | The exact response cache. Its key includes the seed. |
+| `store.py` | SQLite tables, plus a small migration step for columns added later. |
+| `runner.py` | The loop: examples × models × repeats, errors stored as rows, resumable. |
+| `cli.py` | The `run`, `leakage`, `models` and `quota` commands. |
 
-**Provider contract.** `Provider` is a Python `Protocol`. Any class with a `name` and an async `complete(request)` method counts as a provider, without having to inherit from anything. Requests and completions are frozen pydantic models, so a result cannot be edited after it is recorded.
+## Concurrency
 
-**Mock provider.** The mock decides whether to answer correctly by hashing `(model, seed, prompt)` into a number `u` between 0 and 1. If `u < accuracy`, it returns the gold answer from its answer key. Otherwise it returns a wrong answer that is guaranteed to differ from the gold one. Faults are scheduled by call number. The counter goes up before the first `await`, so even when many calls run concurrently, each one gets its own number.
+Everything runs in one asyncio event loop. Each provider has its own `RateLimiter`, so a slow local model does not hold up hosted ones. The guards do their check and update in a single SQL statement, which is what makes them safe across threads and processes, not only within one event loop. The tests race 8 threads with separate SQLite connections against the spend cap and the quota.
 
-**Attribution guard.** The hook runs on every local commit. CI runs the same script over the full history and every tracked file, because local hooks can be skipped.
+## What a failure does
 
-## CI
-
-Every push to `main` and every pull request runs, in order: install from the lockfile, attribution scan, ruff lint and format check, mypy in strict mode, then pytest with a coverage floor of 85% on `src/switchyard`.
+| Failure | Retried? | Effect on the run |
+|---|---|---|
+| 429, timeout, 5xx, unreadable body | yes, with backoff | stored as an error row if retries run out |
+| `Retry-After` over 120 s | no | stored as an error row |
+| 400 / 404 / 422 | no | stored as an error row |
+| 401 / 403, 402 | no | error row, and the model is halted |
+| paid model with paid calls off, cap reached, daily quota reached | no call made | model halted; the run can be resumed later |
 
 ## Decisions
 

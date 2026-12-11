@@ -27,6 +27,8 @@ class CompletionRequest(BaseModel):
     temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     max_tokens: int = Field(default=256, gt=0)
     seed: int | None = None
+    # Provider-specific fields merged into the HTTP body, e.g. {"reasoning_effort": "low"}.
+    extra: tuple[tuple[str, str], ...] = ()
 
     @property
     def prompt(self) -> str:
@@ -49,6 +51,7 @@ class Completion(BaseModel):
     cost_usd: float = Field(ge=0.0)
     latency_ms: float = Field(ge=0.0)
     finish_reason: FinishReason = "stop"
+    usage_estimated: bool = False  # True when the provider sent no token counts
 
 
 class Provider(Protocol):
@@ -70,8 +73,9 @@ class ProviderTimeout(ProviderError):
 class RateLimited(ProviderError):
     """The provider returned 429. Retry after the given number of seconds."""
 
-    def __init__(self, retry_after_s: float) -> None:
-        super().__init__(f"rate limited, retry after {retry_after_s}s")
+    def __init__(self, retry_after_s: float, detail: str = "") -> None:
+        message = f"rate limited, retry after {retry_after_s}s"
+        super().__init__(f"{message}: {detail}" if detail else message)
         self.retry_after_s = retry_after_s
 
 
@@ -81,3 +85,15 @@ class ProviderUnavailable(ProviderError):
 
 class MalformedResponse(ProviderError):
     """The provider answered, but the body could not be parsed."""
+
+
+class BadRequest(ProviderError):
+    """400/404/422: the request itself is wrong. Retrying will not help."""
+
+
+class AuthError(ProviderError):
+    """401/403: the key is missing, wrong, or not allowed. Never retry."""
+
+
+class PaymentRequired(ProviderError):
+    """402: the provider wants money. Stop calling this model at once."""
