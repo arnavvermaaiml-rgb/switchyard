@@ -1,0 +1,83 @@
+# Models SwitchYard knows about.
+#
+# Model names are "<provider>:<model id at that provider>".
+#
+# free = true means calls cost nothing on a free-tier account. Paid models are
+# refused unless ALLOW_PAID_CALLS=true, and then only within SPEND_CAP_USD.
+#
+# List prices (USD per million tokens) are what the same model costs on a paid
+# tier. Free-tier calls bill $0, so cost comparisons use list prices instead.
+# Every price records where and when it was read. Leave a price out if it
+# could not be verified: it is then reported as unknown, never guessed.
+#
+# Rate limits are set below each provider's published limits. Where a free-tier
+# limit is not published, the value here is a conservative guess and says so.
+
+[providers.groq]
+base_url = "https://api.groq.com/openai/v1"
+key_env = "GROQ_API_KEY"
+max_concurrency = 2
+requests_per_minute = 20  # Developer plan page shows 30 RPM; free plan not published
+requests_per_day = 500    # Developer plan page shows 1K RPD; free plan not published
+
+[providers.openrouter]
+base_url = "https://openrouter.ai/api/v1"
+key_env = "OPENROUTER_API_KEY"
+max_concurrency = 2
+requests_per_minute = 15  # docs: 20 RPM for :free models
+requests_per_day = 45     # docs: 50 per day with under 10 credits purchased
+
+[providers.gemini]
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+key_env = "GEMINI_API_KEY"
+max_concurrency = 2
+requests_per_minute = 8   # free-tier numbers are shown only in AI Studio; conservative guess
+requests_per_day = 200    # conservative guess; daily quota resets at midnight Pacific time
+
+[providers.ollama]
+base_url_env = "OLLAMA_BASE_URL"  # /v1 is appended
+max_concurrency = 1               # one local GPU
+requests_per_minute = 600
+
+[models."ollama:llama3.2:3b"]
+provider = "ollama"
+free = true
+input_usd_per_mtok = 0.05   # same model hosted, used as its market price
+output_usd_per_mtok = 0.33
+price_source = "https://openrouter.ai/api/v1/models (meta-llama/llama-3.2-3b-instruct)"
+prices_checked = 2026-12-11
+
+[models."groq:openai/gpt-oss-20b"]
+provider = "groq"
+free = true
+input_usd_per_mtok = 0.03
+output_usd_per_mtok = 0.13
+price_source = "https://openrouter.ai/api/v1/models (openai/gpt-oss-20b)"
+prices_checked = 2026-12-11
+extra = { reasoning_effort = "low" }
+
+[models."groq:openai/gpt-oss-120b"]
+provider = "groq"
+free = true
+input_usd_per_mtok = 0.09
+output_usd_per_mtok = 0.36
+price_source = "https://openrouter.ai/api/v1/models (openai/gpt-oss-120b)"
+prices_checked = 2026-12-11
+extra = { reasoning_effort = "low" }
+
+[models."gemini:gemini-2.5-flash-lite"]
+provider = "gemini"
+free = true
+input_usd_per_mtok = 0.10
+output_usd_per_mtok = 0.40
+price_source = "https://ai.google.dev/gemini-api/docs/pricing (Standard, paid tier)"
+prices_checked = 2026-12-11
+extra = { reasoning_effort = "none" }
+
+[models."openrouter:google/gemma-4-31b-it:free"]
+provider = "openrouter"
+free = true
+input_usd_per_mtok = 0.20   # the non-free google/gemma-4-31b-it listing
+output_usd_per_mtok = 0.40
+price_source = "https://openrouter.ai/api/v1/models (google/gemma-4-31b-it)"
+prices_checked = 2026-12-11
