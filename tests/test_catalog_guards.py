@@ -110,7 +110,7 @@ async def test_build_providers_reads_keys_and_urls() -> None:
         )
         assert sorted(built) == ["groq", "ollama"]
         with pytest.raises(ValueError, match="GEMINI_API_KEY is empty"):
-            build_providers(cat, settings, client, ["gemini:gemini-2.5-flash-lite"])
+            build_providers(cat, settings, client, ["gemini:gemini-3.5-flash-lite"])
         no_url = Settings(ollama_base_url="")
         cat2 = cat.model_copy(
             update={

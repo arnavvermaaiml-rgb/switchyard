@@ -51,8 +51,12 @@ async def call_with_retry[T](
     *,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     rng: random.Random | None = None,
+    on_retry: Callable[[Exception], None] | None = None,
 ) -> tuple[T, int]:
-    """Run fn, retrying retryable errors. Returns (result, attempts used)."""
+    """Run fn, retrying retryable errors. Returns (result, attempts used).
+
+    on_retry is told about every error that leads to another attempt.
+    """
     rng = rng or random.Random()
     for attempt in range(1, policy.max_attempts + 1):
         try:
@@ -65,5 +69,7 @@ async def call_with_retry[T](
                 if exc.retry_after_s > policy.max_retry_after_s:
                     raise
                 delay = max(delay, exc.retry_after_s)
+            if on_retry is not None:
+                on_retry(exc)
             await sleep(delay)
     raise AssertionError("unreachable")  # pragma: no cover

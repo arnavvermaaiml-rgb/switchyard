@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import datetime as dt
 import hashlib
 import json
@@ -154,6 +155,11 @@ class Runner:
         self.limiters = dict(limiters or {})
         self.on_row = on_row
 
+    def _policy(self, provider: str) -> RetryPolicy:
+        """The runner's retry policy, with the provider's own attempt limit if it sets one."""
+        limit = self.catalog.providers[provider].max_attempts
+        return self.retry if limit is None else dataclasses.replace(self.retry, max_attempts=limit)
+
     def _limiter(self, provider: str) -> RateLimiter:
         if provider not in self.limiters:
             cfg = self.catalog.providers[provider]
@@ -232,6 +238,8 @@ class Runner:
             extra=tuple(sorted(model.extra.items())),
         )
 
+        retried: list[str] = []  # error types that led to another attempt
+
         def save(
             completion: Completion | None,
             attempts: int,
@@ -264,6 +272,7 @@ class Runner:
                 latency_ms=None if completion is None else completion.latency_ms,
                 finish_reason=None if completion is None else completion.finish_reason,
                 cached=cached,
+                retry_errors=",".join(retried) or None,
             )
             self.store.save_result(row)
             if self.on_row:
@@ -296,7 +305,11 @@ class Runner:
 
         try:
             completion, _ = await call_with_retry(
-                attempt, self.retry, sleep=self.sleep, rng=self.rng
+                attempt,
+                self._policy(model.provider),
+                sleep=self.sleep,
+                rng=self.rng,
+                on_retry=lambda exc: retried.append(type(exc).__name__),
             )
         except GuardError as exc:
             self.spend.settle(reserved, 0.0)

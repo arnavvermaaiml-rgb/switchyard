@@ -26,6 +26,7 @@ key_env = "OPENROUTER_API_KEY"
 max_concurrency = 2
 requests_per_minute = 15  # docs: 20 RPM for :free models
 requests_per_day = 45     # docs: 50 per day with under 10 credits purchased
+max_attempts = 2          # observed: free models get 429 "rate-limited upstream"; retries spend quota
 
 [providers.gemini]
 base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
@@ -33,6 +34,7 @@ key_env = "GEMINI_API_KEY"
 max_concurrency = 2
 requests_per_minute = 8   # free-tier numbers are shown only in AI Studio; conservative guess
 requests_per_day = 200    # conservative guess; daily quota resets at midnight Pacific time
+supports_seed = false     # observed 2026-12-11: HTTP 400 "Unknown name \"seed\""
 
 [providers.ollama]
 base_url_env = "OLLAMA_BASE_URL"  # /v1 is appended
@@ -65,14 +67,17 @@ price_source = "https://openrouter.ai/api/v1/models (openai/gpt-oss-120b)"
 prices_checked = 2026-12-11
 extra = { reasoning_effort = "low" }
 
-[models."gemini:gemini-2.5-flash-lite"]
+# gemini-2.5-flash-lite answered HTTP 404 on 2026-12-11: "no longer available to new users".
+# Google's free tier lists 3.5 Flash-Lite as "Free of charge" for input and output.
+# Thinking cannot be turned off on Gemini 3 models; "minimal" is the lowest setting.
+[models."gemini:gemini-3.5-flash-lite"]
 provider = "gemini"
 free = true
-input_usd_per_mtok = 0.10
-output_usd_per_mtok = 0.40
+input_usd_per_mtok = 0.30
+output_usd_per_mtok = 2.50
 price_source = "https://ai.google.dev/gemini-api/docs/pricing (Standard, paid tier)"
 prices_checked = 2026-12-11
-extra = { reasoning_effort = "none" }
+extra = { reasoning_effort = "minimal" }
 
 [models."openrouter:google/gemma-4-31b-it:free"]
 provider = "openrouter"
@@ -80,4 +85,12 @@ free = true
 input_usd_per_mtok = 0.20   # the non-free google/gemma-4-31b-it listing
 output_usd_per_mtok = 0.40
 price_source = "https://openrouter.ai/api/v1/models (google/gemma-4-31b-it)"
+prices_checked = 2026-12-11
+
+[models."openrouter:google/gemma-4-26b-a4b-it:free"]
+provider = "openrouter"
+free = true
+input_usd_per_mtok = 0.09   # the non-free google/gemma-4-26b-a4b-it listing
+output_usd_per_mtok = 0.27
+price_source = "https://openrouter.ai/api/v1/models (google/gemma-4-26b-a4b-it)"
 prices_checked = 2026-12-11

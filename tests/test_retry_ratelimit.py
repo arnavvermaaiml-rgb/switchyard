@@ -149,3 +149,12 @@ async def test_rate_limiter_caps_concurrency() -> None:
 def test_rate_limiter_rejects_zero_limits() -> None:
     with pytest.raises(ValueError):
         RateLimiter(0, 10)
+
+
+async def test_on_retry_hears_every_retried_error() -> None:
+    fn, _ = failing([ProviderTimeout("t"), RateLimited(0.1)])
+    heard: list[str] = []
+    await call_with_retry(
+        fn, RetryPolicy(), sleep=FakeSleep(), on_retry=lambda e: heard.append(type(e).__name__)
+    )
+    assert heard == ["ProviderTimeout", "RateLimited"]

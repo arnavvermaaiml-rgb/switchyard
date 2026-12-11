@@ -73,8 +73,9 @@ class ProviderTimeout(ProviderError):
 class RateLimited(ProviderError):
     """The provider returned 429. Retry after the given number of seconds."""
 
-    def __init__(self, retry_after_s: float) -> None:
-        super().__init__(f"rate limited, retry after {retry_after_s}s")
+    def __init__(self, retry_after_s: float, detail: str = "") -> None:
+        message = f"rate limited, retry after {retry_after_s}s"
+        super().__init__(f"{message}: {detail}" if detail else message)
         self.retry_after_s = retry_after_s
 
 

@@ -209,3 +209,19 @@ def test_parse_retry_after_formats() -> None:
     later = format_datetime(now + dt.timedelta(seconds=30), usegmt=True)
     assert parse_retry_after(later, now=now.timestamp()) == pytest.approx(30)
     assert parse_retry_after(later) >= 0
+
+
+@respx.mock
+async def test_seed_left_out_when_provider_rejects_it(client: httpx.AsyncClient) -> None:
+    # Gemini's compatibility layer answers HTTP 400 to an unknown "seed" field.
+    route = respx.post(URL).mock(return_value=httpx.Response(200, json=ok_body()))
+    p = OpenAICompatProvider("gemini", BASE, client, send_seed=False)
+    await p.complete(REQ)
+    assert "seed" not in json.loads(route.calls.last.request.content)
+
+
+@respx.mock
+async def test_429_keeps_the_provider_message(provider: OpenAICompatProvider) -> None:
+    respx.post(URL).mock(return_value=httpx.Response(429, text='{"error": "upstream busy"}'))
+    with pytest.raises(RateLimited, match="upstream busy"):
+        await provider.complete(REQ)

@@ -60,7 +60,7 @@ def _error_for_status(response: httpx.Response) -> ProviderError:
     status = response.status_code
     detail = f"HTTP {status}: {response.text[:200]}"
     if status == 429:
-        return RateLimited(parse_retry_after(response.headers.get("retry-after")))
+        return RateLimited(parse_retry_after(response.headers.get("retry-after")), detail)
     if status in (401, 403):
         return AuthError(detail)
     if status == 402:
@@ -86,6 +86,7 @@ class OpenAICompatProvider:
         api_key: str | None = None,
         cost_fn: CostFn | None = None,
         timeout_s: float = 60.0,
+        send_seed: bool = True,
     ) -> None:
         self.name = name
         self._url = base_url.rstrip("/") + "/chat/completions"
@@ -93,6 +94,8 @@ class OpenAICompatProvider:
         self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._cost_fn = cost_fn
         self._timeout = timeout_s
+        # Gemini's compatibility layer rejects "seed" with HTTP 400.
+        self._send_seed = send_seed
 
     def _body(self, request: CompletionRequest) -> dict[str, Any]:
         body: dict[str, Any] = {
@@ -101,7 +104,7 @@ class OpenAICompatProvider:
             "temperature": request.temperature,
             "max_tokens": request.max_tokens,
         }
-        if request.seed is not None:
+        if request.seed is not None and self._send_seed:
             body["seed"] = request.seed
         body.update(dict(request.extra))
         return body

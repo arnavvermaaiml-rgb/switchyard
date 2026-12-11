@@ -28,6 +28,9 @@ class ProviderConfig(BaseModel):
     max_concurrency: int = Field(default=1, gt=0)
     requests_per_minute: int = Field(gt=0)
     requests_per_day: int | None = Field(default=None, gt=0)
+    supports_seed: bool = True
+    # Fewer retries where a retry mostly burns a small daily quota.
+    max_attempts: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def _one_url_source(self) -> ProviderConfig:
@@ -137,5 +140,7 @@ def build_providers(
             raise ValueError(f"{pname}: {cfg.key_env} is empty; add it to .env")
         # Costs are computed by the runner from the catalog (unknown stays None),
         # so the adapter itself reports cost 0.
-        providers[pname] = OpenAICompatProvider(pname, base, client, api_key=key)
+        providers[pname] = OpenAICompatProvider(
+            pname, base, client, api_key=key, send_seed=cfg.supports_seed
+        )
     return providers

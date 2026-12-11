@@ -369,3 +369,43 @@ def test_cli_run_end_to_end_over_fake_http(
     assert route.call_count == 12
     assert summary["rows"] == 12 and summary["list_usd"] is None
     assert 0 < summary["correct"] < 12  # only the "refund" examples are right
+
+
+async def test_retried_errors_are_recorded_on_the_row(dataset: Path) -> None:
+    store = Store(":memory:")
+    provider = mock(dataset, faults={1: "rate_limit"})
+    await runner(dataset, store, provider).run(
+        RunConfig(dataset, ("mock:strong",), limit=1), run_id="r"
+    )
+    (row,) = store.results("r")
+    assert row["retry_errors"] == "RateLimited" and row["attempts"] == 2 and row["correct"]
+
+
+def test_old_database_gains_new_columns_without_losing_rows(tmp_path: Path) -> None:
+    import sqlite3
+
+    db = tmp_path / "old.sqlite"
+    old = sqlite3.connect(db)
+    old.execute("CREATE TABLE results (run_id TEXT, example_id TEXT)")
+    old.execute("INSERT INTO results VALUES ('r', 'e1')")
+    old.commit()
+    old.close()
+    store = Store(db)
+    cols = {r["name"] for r in store.conn.execute("PRAGMA table_info(results)")}
+    assert "retry_errors" in cols
+    assert store.conn.execute("SELECT COUNT(*) FROM results").fetchone()[0] == 1
+    Store(db).close()  # running the migration twice is harmless
+
+
+async def test_provider_can_lower_the_retry_limit(dataset: Path) -> None:
+    cat = catalog()
+    cat = cat.model_copy(
+        update={"providers": {"mock": cat.providers["mock"].model_copy(update={"max_attempts": 1})}}
+    )
+    store = Store(":memory:")
+    provider = mock(dataset, faults={1: "rate_limit"})
+    await runner(dataset, store, provider, catalog=cat).run(
+        RunConfig(dataset, ("mock:strong",), limit=1), run_id="r"
+    )
+    (row,) = store.results("r")
+    assert row["attempts"] == 1 and row["error"].startswith("RateLimited")

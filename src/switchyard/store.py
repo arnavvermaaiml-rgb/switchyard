@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS results (
     latency_ms    REAL,
     finish_reason TEXT,
     cached        INTEGER NOT NULL,
+    retry_errors  TEXT,
     created_at    TEXT NOT NULL,
     PRIMARY KEY (run_id, example_id, model, repeat)
 );
@@ -96,6 +97,11 @@ class ResultRow:
     latency_ms: float | None
     finish_reason: str | None
     cached: bool
+    retry_errors: str | None = None  # e.g. "RateLimited,ProviderTimeout"
+
+
+# Columns added after a table was first created: (table, column, SQL type).
+MIGRATIONS: tuple[tuple[str, str, str], ...] = (("results", "retry_errors", "TEXT"),)
 
 
 class Store:
@@ -110,6 +116,14 @@ class Store:
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA busy_timeout=30000")
         self.conn.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Add columns that older databases lack, so existing runs and quotas survive."""
+        for table, column, sql_type in MIGRATIONS:
+            existing = {r["name"] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+            if column not in existing:
+                self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {sql_type}")
 
     def close(self) -> None:
         self.conn.close()
