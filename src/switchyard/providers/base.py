@@ -1,0 +1,83 @@
+"""The contract every model provider follows, plus the errors a call can raise."""
+
+from __future__ import annotations
+
+from typing import Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Role = Literal["system", "user", "assistant"]
+FinishReason = Literal["stop", "length"]
+
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    role: Role
+    content: str
+
+
+class CompletionRequest(BaseModel):
+    """One chat completion call. Mirrors the parts of the OpenAI request we use."""
+
+    model_config = ConfigDict(frozen=True)
+
+    model: str = Field(min_length=1)
+    messages: tuple[ChatMessage, ...] = Field(min_length=1)
+    temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    max_tokens: int = Field(default=256, gt=0)
+    seed: int | None = None
+
+    @property
+    def prompt(self) -> str:
+        """The last user message. Used as a lookup key by the mock provider."""
+        for message in reversed(self.messages):
+            if message.role == "user":
+                return message.content
+        return ""
+
+
+class Completion(BaseModel):
+    """What a provider returns. Cost and latency travel with every answer."""
+
+    model_config = ConfigDict(frozen=True)
+
+    model: str
+    text: str
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    cost_usd: float = Field(ge=0.0)
+    latency_ms: float = Field(ge=0.0)
+    finish_reason: FinishReason = "stop"
+
+
+class Provider(Protocol):
+    """Anything that can answer a CompletionRequest."""
+
+    name: str
+
+    async def complete(self, request: CompletionRequest) -> Completion: ...
+
+
+class ProviderError(Exception):
+    """Base class for every provider failure."""
+
+
+class ProviderTimeout(ProviderError):
+    """The provider did not answer in time. Safe to retry."""
+
+
+class RateLimited(ProviderError):
+    """The provider returned 429. Retry after the given number of seconds."""
+
+    def __init__(self, retry_after_s: float) -> None:
+        super().__init__(f"rate limited, retry after {retry_after_s}s")
+        self.retry_after_s = retry_after_s
+
+
+class ProviderUnavailable(ProviderError):
+    """The provider is down (5xx or connection refused). Try a fallback."""
+
+
+class MalformedResponse(ProviderError):
+    """The provider answered, but the body could not be parsed."""
