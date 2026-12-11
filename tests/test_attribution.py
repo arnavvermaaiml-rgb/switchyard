@@ -57,6 +57,26 @@ def test_hook_accepts_and_cleans(tmp_path: Path) -> None:
     assert path.read_text() == "feat: x\n"
 
 
+def test_hook_reports_how_many_lines_it_removed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = write(tmp_path, f"feat: x\n\n{CO}: A <a@b.c>\n{SESSION}: 1\n")
+    assert ca.check_message_file(path) == 0
+    assert "removed 2 attribution trailer line(s)" in capsys.readouterr().err
+
+
+def test_hook_is_silent_and_leaves_clean_message_alone(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Regression: trailing blank lines (as in git's merge message file) used to
+    # make the hook claim it removed trailers when it had removed nothing.
+    original = "Merge phase 0: foundation\n\nSummary line.\n\n"
+    path = write(tmp_path, original)
+    assert ca.check_message_file(path) == 0
+    assert path.read_text() == original
+    assert capsys.readouterr().err == ""
+
+
 def test_hook_rejects_phrase_in_body(tmp_path: Path) -> None:
     path = write(tmp_path, f"feat: x\n\nThis was {GEN.lower()} a tool.\n")
     assert ca.check_message_file(path) == 1

@@ -58,10 +58,14 @@ def strip_trailers(message: str) -> str:
 def check_message_file(path: Path) -> int:
     """Hook entry point. Rewrites the message in place; returns a process exit code."""
     original = path.read_text(encoding="utf-8")
-    cleaned = strip_trailers(original)
-    if cleaned != original:
+    removed = sum(1 for line in original.splitlines() if _TRAILER.match(line))
+    cleaned = original
+    # Only rewrite when a trailer was found. Whitespace tidying alone is git's job,
+    # and treating it as a removal made the hook report changes it never made.
+    if removed:
+        cleaned = strip_trailers(original)
         path.write_text(cleaned, encoding="utf-8")
-        print("commit-msg: removed attribution trailer lines.", file=sys.stderr)
+        print(f"commit-msg: removed {removed} attribution trailer line(s).", file=sys.stderr)
     # Git ignores comment lines, so only check what will be stored.
     stored = "\n".join(line for line in cleaned.splitlines() if not line.startswith("#"))
     leftovers = find_banned(stored)
