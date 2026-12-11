@@ -1,0 +1,56 @@
+{
+  "run_id": "banking77-dev-20261211T152452Z-e399de",
+  "status": "complete",
+  "halted": {},
+  "skipped": 0,
+  "models": [
+    {
+      "model": "gemini:gemini-3.5-flash-lite",
+      "rows": 30,
+      "correct": 25,
+      "errors": 0,
+      "accuracy": 0.8333333333333334,
+      "list_usd": 0.0055687,
+      "billed_usd": 0.0,
+      "cost_per_correct_usd": 0.00022274800000000002,
+      "p50_ms": 1665.3541689738631,
+      "p95_ms": 14632.068567996612
+    },
+    {
+      "model": "groq:openai/gpt-oss-120b",
+      "rows": 30,
+      "correct": 27,
+      "errors": 0,
+      "accuracy": 0.9,
+      "list_usd": 0.00176616,
+      "billed_usd": 0.0,
+      "cost_per_correct_usd": 6.541333333333333e-05,
+      "p50_ms": 622.580323019065,
+      "p95_ms": 1912.9460410040338
+    },
+    {
+      "model": "groq:openai/gpt-oss-20b",
+      "rows": 30,
+      "correct": 25,
+      "errors": 0,
+      "accuracy": 0.8333333333333334,
+      "list_usd": 0.00061709,
+      "billed_usd": 0.0,
+      "cost_per_correct_usd": 2.4683600000000002e-05,
+      "p50_ms": 576.788589998614,
+      "p95_ms": 1669.7233509912621
+    },
+    {
+      "model": "ollama:llama3.2:3b",
+      "rows": 30,
+      "correct": 16,
+      "errors": 0,
+      "accuracy": 0.5333333333333333,
+      "list_usd": 0.00072348,
+      "billed_usd": 0.0,
+      "cost_per_correct_usd": 4.52175e-05,
+      "p50_ms": 208.59966400894336,
+      "p95_ms": 464.39199001179077
+    }
+  ]
+}
