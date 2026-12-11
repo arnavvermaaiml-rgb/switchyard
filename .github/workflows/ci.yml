@@ -16,7 +16,7 @@ jobs:
         with:
           fetch-depth: 0 # full history, so the attribution scan sees every commit
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
 
