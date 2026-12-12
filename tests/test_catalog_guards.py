@@ -305,3 +305,32 @@ def test_repository_catalog_uses_pacific_time_for_gemini() -> None:
     cat = load_catalog(ROOT / "config" / "models.toml")
     assert cat.providers["gemini"].quota_timezone == "America/Los_Angeles"
     assert cat.providers["groq"].quota_timezone == "UTC"
+
+
+def test_store_syncs_normally_but_money_durably(tmp_path: Path) -> None:
+    store = Store(tmp_path / "s.db")
+
+    def sync() -> int:
+        return int(store.conn.execute("PRAGMA synchronous").fetchone()[0])
+
+    assert sync() == 1  # NORMAL
+    with store.durable():
+        assert sync() == 2  # FULL
+    assert sync() == 1
+
+
+def test_spend_writes_run_in_durable_mode(tmp_path: Path) -> None:
+    store = Store(tmp_path / "s.db")
+    seen: list[int] = []
+    original = store.durable
+
+    def spy():  # type: ignore[no-untyped-def]
+        seen.append(1)
+        return original()
+
+    store.durable = spy  # type: ignore[method-assign]
+    guard = SpendGuard(store, Settings(allow_paid_calls=True, spend_cap_usd=1.0))
+    reserved = guard.reserve(PAID, 0.01)
+    guard.settle(reserved, 0.005)
+    assert len(seen) == 2
+    assert guard.totals() == (0.005, 0.0)
