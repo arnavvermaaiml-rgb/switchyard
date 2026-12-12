@@ -1,0 +1,9 @@
+name = "quickbite-refund"
+task = "extraction"
+description = "Compute the refund that QuickBite's written policy gives for a message plus order details. One exact answer per example, so no judge is needed."
+source = "Written by the SwitchYard author (see data/quickbite/README.md)"
+license = "CC-BY-4.0"
+system_prompt_file = "../REFUND_POLICY.md"
+prompt_template = "{input}\n\nReply with a JSON object with one key, refund_inr, holding the refund as a whole number of rupees. JSON:"
+max_tokens = 1024
+test_fraction = 0.5

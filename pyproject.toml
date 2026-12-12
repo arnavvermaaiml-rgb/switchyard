@@ -1,6 +1,6 @@
 [project]
 name = "switchyard"
-version = "0.1.1"
+version = "0.2.0"
 description = "Find the cheapest LLM that is provably no worse, then route to it and keep checking."
 readme = "README.md"
 license = "MIT"
@@ -16,6 +16,7 @@ switchyard = "switchyard.cli:main"
 [dependency-groups]
 dev = [
     "hypothesis>=6.100",
+    "mutmut>=3.10.0",
     "mypy>=1.13",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
@@ -56,3 +57,10 @@ branch = true
 [tool.coverage.report]
 fail_under = 85
 show_missing = true
+
+[tool.mutmut]
+# Mutation testing on the routing decision: `uv run mutmut run`, then `uv run mutmut results`.
+source_paths = ["src/switchyard"]
+only_mutate = ["src/switchyard/decide.py"]
+pytest_add_cli_args_test_selection = ["tests/test_decide.py"]
+also_copy = ["tests"]

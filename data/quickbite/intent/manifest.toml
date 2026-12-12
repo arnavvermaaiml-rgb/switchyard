@@ -1,0 +1,24 @@
+name = "quickbite-intent"
+task = "classification"
+description = "Customer messages to QuickBite, a fictional food delivery app, labelled with one intent. Written by the dataset author; no real people, orders or brands."
+source = "Written by the SwitchYard author (see data/quickbite/README.md)"
+license = "CC-BY-4.0"
+labels = [
+  "missing_item",
+  "wrong_item",
+  "damaged_or_spilled",
+  "food_quality",
+  "late_delivery",
+  "refund_status",
+  "cancel_order",
+  "change_address",
+  "payment_failed",
+  "coupon_problem",
+  "delivery_partner_behaviour",
+  "account_access",
+  "other",
+]
+system_prompt = "You classify customer messages to a food delivery app by intent. Reply with exactly one label from the list, copied exactly, and nothing else."
+prompt_template = "Labels:\n{labels}\n\nMessage: {input}\n\nLabel:"
+max_tokens = 512
+test_fraction = 0.5

@@ -34,3 +34,6 @@ coverage.xml
 .vscode/
 .idea/
 .claude/
+
+# mutation testing working copy
+/mutants/

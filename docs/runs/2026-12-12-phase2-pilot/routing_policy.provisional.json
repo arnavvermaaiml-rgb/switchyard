@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "generated_by": "switchyard 0.1.1",
+  "tasks": {
+    "banking77": {
+      "task": "banking77",
+      "status": "provisional",
+      "status_reasons": [
+        "decided on the dev split; only a test-split run is final"
+      ],
+      "chosen_model": "groq:openai/gpt-oss-120b",
+      "reference_model": "groq:openai/gpt-oss-120b",
+      "fallbacks": [],
+      "reason": "no candidate was shown to be no worse; keeping the reference",
+      "delta": 0.05,
+      "confidence": 0.95,
+      "run_id": "banking77-dev-20261212T140924Z-88da07",
+      "split": "dev",
+      "dataset_sha256": "5142748d9fa2d2e852d9ee0faa56d13fa084cb5e5e5b46f32a01d3b1f405a8cf",
+      "prices_checked": {
+        "gemini:gemini-3.5-flash-lite": "2026-12-11",
+        "groq:openai/gpt-oss-120b": "2026-12-11",
+        "groq:openai/gpt-oss-20b": "2026-12-11",
+        "ollama:llama3.2:3b": "2026-12-11"
+      },
+      "decided_at": "2026-12-12T14:17:55+00:00",
+      "evidence": [
+        {
+          "candidate": "gemini:gemini-3.5-flash-lite",
+          "verdict": "fail",
+          "n_examples": 100,
+          "repeats": 1,
+          "reference_accuracy": 0.84,
+          "candidate_accuracy": 0.72,
+          "diff": -0.12,
+          "lower": -0.18,
+          "upper": -0.06,
+          "p_noninferior": 0.9875012498750125,
+          "p_adjusted": 1.0,
+          "mcnemar_p": 0.0018310546875,
+          "mean_list_usd": 0.000187114,
+          "reasons": []
+        },
+        {
+          "candidate": "groq:openai/gpt-oss-20b",
+          "verdict": "not_enough_evidence",
+          "n_examples": 100,
+          "repeats": 1,
+          "reference_accuracy": 0.84,
+          "candidate_accuracy": 0.75,
+          "diff": -0.09,
+          "lower": -0.14,
+          "upper": -0.04,
+          "p_noninferior": 0.9271072892710729,
+          "p_adjusted": 1.0,
+          "mcnemar_p": 0.01171875,
+          "mean_list_usd": 2.06499e-05,
+          "reasons": [
+            "the interval [-0.140, -0.040] includes -0.050"
+          ]
+        },
+        {
+          "candidate": "ollama:llama3.2:3b",
+          "verdict": "fail",
+          "n_examples": 100,
+          "repeats": 1,
+          "reference_accuracy": 0.84,
+          "candidate_accuracy": 0.46,
+          "diff": -0.38,
+          "lower": -0.47,
+          "upper": -0.29,
+          "p_noninferior": 1.0,
+          "p_adjusted": 1.0,
+          "mcnemar_p": 5.100190492157708e-09,
+          "mean_list_usd": 2.42582e-05,
+          "reasons": []
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+name = "quickbite-extract"
+task = "extraction"
+description = "Pull structured fields out of QuickBite customer messages. Same messages as quickbite-intent."
+source = "Written by the SwitchYard author (see data/quickbite/README.md)"
+license = "CC-BY-4.0"
+system_prompt = "You read customer messages to a food delivery app and return a JSON object with exactly these keys: order_id (string like \"QB-104233\", or null), item (the food item the message is about, lower case, or null), amount_inr (whole rupees mentioned for that item or order, or null), issue (one intent label), wants_refund (true or false), negated (true if the customer says what they do NOT want, such as \"don't cancel\"). Reply with the JSON object only."
+prompt_template = "Intent labels for the issue field: missing_item, wrong_item, damaged_or_spilled, food_quality, late_delivery, refund_status, cancel_order, change_address, payment_failed, coupon_problem, delivery_partner_behaviour, account_access, other\n\nMessage: {input}\n\nJSON:"
+max_tokens = 512
+test_fraction = 0.5
