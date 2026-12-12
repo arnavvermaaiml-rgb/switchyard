@@ -12,6 +12,8 @@
 #
 # Rate limits are set below each provider's published limits. Where a free-tier
 # limit is not published, the value here is a conservative guess and says so.
+# Daily counts follow quota_timezone (default UTC), the zone where the
+# provider's day starts.
 
 [providers.groq]
 base_url = "https://api.groq.com/openai/v1"
@@ -33,7 +35,8 @@ base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 key_env = "GEMINI_API_KEY"
 max_concurrency = 2
 requests_per_minute = 8   # free-tier numbers are shown only in AI Studio; conservative guess
-requests_per_day = 200    # conservative guess; daily quota resets at midnight Pacific time
+requests_per_day = 200    # conservative guess
+quota_timezone = "America/Los_Angeles"  # docs: "RPD quotas reset at midnight Pacific time"
 supports_seed = false     # observed 2026-12-11: HTTP 400 "Unknown name \"seed\""
 
 [providers.ollama]

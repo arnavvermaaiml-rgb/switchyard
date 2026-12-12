@@ -20,7 +20,7 @@ from switchyard.config import Settings
 from switchyard.data.load import Dataset, load_dataset
 from switchyard.data.schema import Example, Manifest, Split
 from switchyard.data.splits import SplitData
-from switchyard.guards import GuardError, QuotaGuard, SpendGuard, utc_day, worst_case_cost
+from switchyard.guards import GuardError, QuotaGuard, SpendGuard, worst_case_cost
 from switchyard.providers.base import (
     AuthError,
     ChatMessage,
@@ -139,7 +139,7 @@ class Runner:
         retry: RetryPolicy = DEFAULT_RETRY,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         rng: random.Random | None = None,
-        today: Callable[[], str] = utc_day,
+        today: Callable[[], str] | None = None,
         limiters: Mapping[str, RateLimiter] | None = None,
         on_row: Callable[[ResultRow], None] | None = None,
     ) -> None:
