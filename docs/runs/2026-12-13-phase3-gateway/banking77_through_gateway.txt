@@ -1,0 +1,32 @@
+  1 ok  json   groq:openai/gpt-oss-120b         780 ms  
+  2 ok  json   groq:openai/gpt-oss-120b         182 ms  
+  3 ok  json   groq:openai/gpt-oss-120b         333 ms  
+  4 ok  stream groq:openai/gpt-oss-120b         590 ms  
+  5 ok  json   groq:openai/gpt-oss-120b         551 ms  
+  6 ok  json   groq:openai/gpt-oss-120b         206 ms  
+  7 ok  json   groq:openai/gpt-oss-120b         404 ms  
+  8 ok  stream groq:openai/gpt-oss-120b         188 ms  
+  9 ok  json   groq:openai/gpt-oss-120b         225 ms  
+ 10 ok  json   groq:openai/gpt-oss-120b         153 ms  
+ 11 ok  json   groq:openai/gpt-oss-120b         550 ms  
+ 12 no  stream groq:openai/gpt-oss-120b         236 ms  
+ 13 ok  json   groq:openai/gpt-oss-120b         397 ms  
+ 14 ok  json   groq:openai/gpt-oss-120b         158 ms  
+ 15 ok  json   groq:openai/gpt-oss-120b         180 ms  
+ 16 ok  stream groq:openai/gpt-oss-120b         159 ms  
+ 17 ok  json   groq:openai/gpt-oss-120b         169 ms  
+ 18 ok  json   groq:openai/gpt-oss-120b         152 ms  
+ 19 ok  json   groq:openai/gpt-oss-120b         513 ms  
+ 20 no  stream groq:openai/gpt-oss-120b         524 ms  
+{
+  "requests": 20,
+  "errors": 0,
+  "correct": 18,
+  "streamed": 5,
+  "served_by": {
+    "groq:openai/gpt-oss-120b": 20
+  },
+  "client_ms_p50": 224.8691790009616,
+  "client_ms_p95": 590.17532299913,
+  "same_label_as_run": "20 of 20"
+}

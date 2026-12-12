@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "generated_by": "switchyard 0.2.0",
+  "tasks": {
+    "fault-demo": {
+      "task": "fault-demo",
+      "status": "provisional",
+      "status_reasons": [
+        "hand-written demo policy, not produced by switchyard decide"
+      ],
+      "chosen_model": "ollama:llama3.2:3b",
+      "reference_model": "groq:openai/gpt-oss-20b",
+      "fallbacks": [
+        "groq:openai/gpt-oss-20b"
+      ],
+      "reason": "hand-written for the outage demo; not a measured routing decision",
+      "delta": 0.05,
+      "confidence": 0.95,
+      "run_id": "banking77-dev-20261212T140924Z-88da07",
+      "split": "dev",
+      "dataset_sha256": "5142748d9fa2d2e852d9ee0faa56d13fa084cb5e5e5b46f32a01d3b1f405a8cf",
+      "prices_checked": {
+        "gemini:gemini-3.5-flash-lite": "2026-12-11",
+        "groq:openai/gpt-oss-120b": "2026-12-11",
+        "groq:openai/gpt-oss-20b": "2026-12-11",
+        "ollama:llama3.2:3b": "2026-12-11"
+      },
+      "decided_at": "2026-12-12T21:31:47+00:00",
+      "evidence": []
+    }
+  }
+}

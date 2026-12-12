@@ -1,0 +1,16 @@
+  1 ok  json   groq:openai/gpt-oss-20b         4713 ms  
+  2 ok  json   groq:openai/gpt-oss-20b         3461 ms  
+  3 ok  json   groq:openai/gpt-oss-20b         3874 ms  
+  4 no  json   groq:openai/gpt-oss-20b          331 ms  
+  5 ok  stream groq:openai/gpt-oss-20b          485 ms  
+{
+  "requests": 5,
+  "errors": 0,
+  "correct": 4,
+  "streamed": 1,
+  "served_by": {
+    "groq:openai/gpt-oss-20b": 5
+  },
+  "client_ms_p50": 3461.2474230016232,
+  "client_ms_p95": 4713.292480002565
+}
