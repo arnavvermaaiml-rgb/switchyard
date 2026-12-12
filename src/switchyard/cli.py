@@ -1,9 +1,10 @@
-"""Command line: `switchyard run | leakage | models | quota`."""
+"""The `switchyard` command line. Run `switchyard --help` for the list of commands."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
 from collections import Counter
 from collections.abc import Sequence
@@ -14,13 +15,20 @@ import httpx
 from switchyard.catalog import DEFAULT_CATALOG, build_providers, load_catalog
 from switchyard.config import load_settings
 from switchyard.data.leakage import find_leaks
-from switchyard.data.load import load_dataset
+from switchyard.data.load import Dataset, load_dataset
 from switchyard.data.splits import SplitData
+from switchyard.decide import DecisionConfig, collect, decide
 from switchyard.guards import QuotaGuard
+from switchyard.labels import agreement_text, compare_passes, read_pass, write_disagreements
+from switchyard.policy import load_policy, save_policy, task_policy, with_task
+from switchyard.report import ReportError, build_report, render_markdown, render_svg, report_json
 from switchyard.runner import RunConfig, Runner, summaries_json, summary_table
+from switchyard.stats import sample_size_noninferiority, variance
 from switchyard.store import ResultRow, Store
 
 DEFAULT_DB = Path("runs/switchyard.sqlite")
+DEFAULT_POLICY = Path("config/routing_policy.json")
+DEFAULT_REPORTS = Path("runs/reports")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -49,6 +57,31 @@ def _parser() -> argparse.ArgumentParser:
     leak.add_argument("--dataset", type=Path, required=True)
     leak.add_argument("--threshold", type=float, default=0.8)
     leak.add_argument("--show", type=int, default=5)
+
+    def analysis(name: str, help_text: str) -> argparse.ArgumentParser:
+        a = sub.add_parser(name, help=help_text)
+        a.add_argument("--run-id", required=True)
+        a.add_argument("--dataset", type=Path, required=True)
+        a.add_argument("--reference", required=True, help="the model candidates must match")
+        a.add_argument("--delta", type=float, default=0.05, help="margin, e.g. 0.05 = 5 points")
+        a.add_argument("--confidence", type=float, default=0.95)
+        a.add_argument("--iterations", type=int, default=10_000, help="bootstrap resamples")
+        return a
+
+    rep = analysis("report", "write Markdown, JSON and SVG reports for a run")
+    rep.add_argument("--out", type=Path, default=DEFAULT_REPORTS)
+    dec = analysis("decide", "decide a route and write it to the routing policy")
+    dec.add_argument("--policy", type=Path, default=DEFAULT_POLICY)
+    dec.add_argument("--task", help="policy entry name (default: the dataset name)")
+    size = analysis("sample-size", "examples needed for the margin, from a pilot run")
+    size.add_argument("--power", type=float, default=0.8)
+
+    kappa = sub.add_parser("kappa", help="agreement between two labelling passes")
+    kappa.add_argument("first", type=Path)
+    kappa.add_argument("second", type=Path)
+    kappa.add_argument("--column", default="label")
+    kappa.add_argument("--disagreements", type=Path, help="write a review sheet here")
+    kappa.add_argument("--dataset", type=Path, help="add each example's text to the sheet")
 
     sub.add_parser("models", help="list the model catalog")
     sub.add_parser("quota", help="requests used today per provider")
@@ -116,6 +149,127 @@ def _leakage(args: argparse.Namespace, store: Store) -> int:
     return 0
 
 
+def _config(args: argparse.Namespace) -> DecisionConfig:
+    return DecisionConfig(delta=args.delta, confidence=args.confidence, iterations=args.iterations)
+
+
+def _leaked_ids(dataset: Dataset, store: Store) -> set[str]:
+    splits = SplitData(dataset)
+    test = splits.test(
+        purpose="final_report", store=store, config_hash="leakage-check", allow_repeat=True
+    ).examples
+    return {lk.test_id for lk in find_leaks(splits.dev().examples, test)}
+
+
+def _report(args: argparse.Namespace, store: Store) -> int:
+    dataset = load_dataset(args.dataset)
+    info = store.run_info(args.run_id)
+    leaked = _leaked_ids(dataset, store) if info is not None and info["split"] == "test" else None
+    report = build_report(store, args.run_id, dataset, args.reference, _config(args), leaked)
+    args.out.mkdir(parents=True, exist_ok=True)
+    stem = args.out / args.run_id
+    for suffix, text in ((".md", render_markdown(report)), (".json", report_json(report)),
+                         (".svg", render_svg(report))):  # fmt: skip
+        stem.with_suffix(suffix).write_text(text, encoding="utf-8")
+    d = report.decision
+    print(f"route {report.dataset} to {d.chosen}: {d.reason}")
+    for c in d.comparisons:
+        print(f"  {c.candidate:42} {c.verdict:20} diff {c.diff * 100:+.1f} points, "
+              f"lower bound {c.lower * 100:+.1f}")  # fmt: skip
+    print(f"wrote {stem}.md, .json and .svg")
+    return 0
+
+
+def _decide(args: argparse.Namespace, store: Store) -> int:
+    dataset = load_dataset(args.dataset)
+    info = store.run_info(args.run_id)
+    if info is None:
+        raise ReportError(f"no run with id {args.run_id!r}")
+    rows = store.results(args.run_id)
+    outcomes = collect(rows)
+    if args.reference not in outcomes:
+        raise ReportError(f"reference {args.reference!r} is not in run {args.run_id}")
+    decision = decide(outcomes, args.reference, _config(args))
+    catalog = load_catalog(args.catalog)
+    prices: dict[str, str | None] = {}
+    for m in outcomes:
+        checked = catalog.models[m].prices_checked if m in catalog.models else None
+        prices[m] = None if checked is None else checked.isoformat()
+    entry = task_policy(
+        decision,
+        task=args.task or dataset.manifest.name,
+        run_id=args.run_id,
+        split=info["split"],
+        run_status=info["status"],
+        dataset_sha256=dataset.sha256,
+        run_dataset_sha256=json.loads(info["config_json"]).get("dataset_sha256"),
+        prices_checked=prices,
+    )
+    save_policy(with_task(load_policy(args.policy), entry), args.policy)
+    print(f"{entry.task}: route to {entry.chosen_model} ({entry.status})")
+    print(f"  {entry.reason}")
+    for reason in entry.status_reasons:
+        print(f"  provisional because {reason}")
+    print(f"wrote {args.policy}")
+    return 0
+
+
+def _sample_size(args: argparse.Namespace, store: Store) -> int:
+    rows = store.results(args.run_id)
+    outcomes = collect(rows)
+    if args.reference not in outcomes:
+        raise ReportError(f"reference {args.reference!r} is not in run {args.run_id}")
+    cfg = _config(args)
+    ref = outcomes[args.reference]
+    print(
+        f"margin {cfg.delta * 100:.1f} points, one-sided {cfg.confidence:.0%}, "
+        f"power {args.power:.0%}; pilot run {args.run_id}"
+    )
+    for name, cand in outcomes.items():
+        if name == args.reference:
+            continue
+        ids = sorted(ref.by_example.keys() & cand.by_example.keys())
+        if len(ids) < 2:
+            print(f"  {name}: too few shared examples in the pilot")
+            continue
+        d = [
+            sum(cand.by_example[i].values()) / len(cand.by_example[i])
+            - sum(ref.by_example[i].values()) / len(ref.by_example[i])
+            for i in ids
+        ]
+        var = variance(d)
+        observed = sum(d) / len(d)
+        if_equal = sample_size_noninferiority(var, cfg.delta, alpha=cfg.alpha, power=args.power)
+        line = (
+            f"  {name}: pilot n {len(ids)}, observed diff {observed * 100:+.1f} points, "
+            f"variance {var:.4f}; needs {if_equal} examples if truly equal"
+        )
+        if observed > -cfg.delta:
+            at_observed = sample_size_noninferiority(
+                var, cfg.delta, true_diff=observed, alpha=cfg.alpha, power=args.power
+            )
+            line += f", {at_observed} if the observed difference is the truth"
+        else:
+            line += "; at the observed difference it would not pass at any size"
+        print(line)
+    print("Assumes the pilot's disagreement pattern holds; a pilot of under ~100 is a rough guide.")
+    return 0
+
+
+def _kappa(args: argparse.Namespace) -> int:
+    agreement = compare_passes(
+        read_pass(args.first, args.column), read_pass(args.second, args.column)
+    )
+    print(agreement_text(agreement))
+    if args.disagreements:
+        inputs = (
+            {e.id: e.input for e in load_dataset(args.dataset).examples} if args.dataset else None
+        )
+        write_disagreements(args.disagreements, agreement, inputs)
+        print(f"wrote {len(agreement.disagreements)} row(s) to {args.disagreements}")
+    return 0
+
+
 def _models(args: argparse.Namespace) -> int:
     catalog = load_catalog(args.catalog)
     for m in catalog.models.values():
@@ -149,9 +303,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         return asyncio.run(_run(args))
     if args.command == "models":
         return _models(args)
+    if args.command == "kappa":
+        return _kappa(args)
     store = Store(args.db)
+    handlers = {
+        "leakage": _leakage,
+        "quota": _quota,
+        "report": _report,
+        "decide": _decide,
+        "sample-size": _sample_size,
+    }
     try:
-        return _leakage(args, store) if args.command == "leakage" else _quota(args, store)
+        return handlers[args.command](args, store)
+    except ReportError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     finally:
         store.close()
 
