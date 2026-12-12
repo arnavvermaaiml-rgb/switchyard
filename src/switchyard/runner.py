@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import dataclasses
 import datetime as dt
 import hashlib
 import json
@@ -15,12 +14,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from switchyard.cache import ResponseCache
-from switchyard.catalog import Catalog, ModelConfig
+from switchyard.calls import GuardedCaller
+from switchyard.catalog import Catalog
 from switchyard.config import Settings
 from switchyard.data.load import Dataset, load_dataset
 from switchyard.data.schema import Example, Manifest, Split
 from switchyard.data.splits import SplitData
-from switchyard.guards import GuardError, QuotaGuard, SpendGuard, worst_case_cost
+from switchyard.guards import GuardError
 from switchyard.providers.base import (
     AuthError,
     ChatMessage,
@@ -28,11 +28,10 @@ from switchyard.providers.base import (
     CompletionRequest,
     PaymentRequired,
     Provider,
-    ProviderError,
 )
 from switchyard.providers.mock import unit_draw
 from switchyard.ratelimit import RateLimiter
-from switchyard.retry import RetryPolicy, call_with_retry
+from switchyard.retry import RetryPolicy
 from switchyard.scoring import score
 from switchyard.store import ResultRow, Store
 
@@ -41,10 +40,6 @@ DEFAULT_RETRY = RetryPolicy()
 
 class RunConfigMismatch(ValueError):
     """A resumed run was given different settings than it started with."""
-
-
-class ModelHalted(GuardError):
-    """This model was stopped earlier in the run; do not call it again."""
 
 
 @dataclass(frozen=True)
@@ -146,25 +141,21 @@ class Runner:
         self.catalog = catalog
         self.providers = providers
         self.store = store
-        self.spend = SpendGuard(store, settings)
-        self.quota = QuotaGuard(store, catalog, today)
+        self.caller = GuardedCaller(
+            catalog,
+            providers,
+            store,
+            settings,
+            retry=retry,
+            sleep=sleep,
+            rng=rng,
+            today=today,
+            limiters=limiters,
+        )
+        self.spend = self.caller.spend
+        self.quota = self.caller.quota
         self.cache = ResponseCache(store)
-        self.retry = retry
-        self.sleep = sleep
-        self.rng = rng or random.Random(0)
-        self.limiters = dict(limiters or {})
         self.on_row = on_row
-
-    def _policy(self, provider: str) -> RetryPolicy:
-        """The runner's retry policy, with the provider's own attempt limit if it sets one."""
-        limit = self.catalog.providers[provider].max_attempts
-        return self.retry if limit is None else dataclasses.replace(self.retry, max_attempts=limit)
-
-    def _limiter(self, provider: str) -> RateLimiter:
-        if provider not in self.limiters:
-            cfg = self.catalog.providers[provider]
-            self.limiters[provider] = RateLimiter(cfg.max_concurrency, cfg.requests_per_minute)
-        return self.limiters[provider]
 
     async def run(self, config: RunConfig, run_id: str | None = None) -> RunResult:
         dataset = load_dataset(config.dataset_dir)
@@ -285,60 +276,23 @@ class Runner:
             return True
 
         try:
-            reserved = self.spend.reserve(
-                model, worst_case_cost(model, request.messages, request.max_tokens)
-            )
+            outcome = await self.caller.call(name, request, stop=lambda: halted.get(name))
         except GuardError as exc:
             halted.setdefault(name, str(exc))
             return False
-
-        attempts = 0
-        provider = self.providers[model.provider]
-        limiter = self._limiter(model.provider)
-
-        async def attempt() -> Completion:
-            nonlocal attempts
-            async with limiter.slot():
-                if name in halted:
-                    raise ModelHalted(halted[name])
-                self.quota.take(model.provider)
-                attempts += 1
-                return await provider.complete(request)
-
-        try:
-            completion, _ = await call_with_retry(
-                attempt,
-                self._policy(model.provider),
-                sleep=self.sleep,
-                rng=self.rng,
-                on_retry=lambda exc: retried.append(type(exc).__name__),
-            )
-        except GuardError as exc:
-            self.spend.settle(reserved, 0.0)
-            halted.setdefault(name, str(exc))
-            return False
-        except (AuthError, PaymentRequired) as exc:
-            self.spend.settle(reserved, 0.0)
-            halted.setdefault(name, f"{type(exc).__name__}: {exc}")
-            save(None, attempts, f"{type(exc).__name__}: {exc}", cached=False, billed=0.0)
-            return True
-        except ProviderError as exc:
-            self.spend.settle(reserved, 0.0)
-            save(None, attempts, f"{type(exc).__name__}: {exc}", cached=False, billed=0.0)
+        retried.extend(outcome.retried)
+        if (err := outcome.error) is not None:
+            message = f"{type(err).__name__}: {err}"
+            if isinstance(err, (AuthError, PaymentRequired)):
+                halted.setdefault(name, message)
+            save(None, outcome.attempts, message, cached=False, billed=0.0)
             return True
 
-        billed = self._billed(model, completion)
-        self.spend.settle(reserved, billed)
+        assert outcome.completion is not None
         if config.use_cache:
-            self.cache.put(name, request, completion)
-        save(completion, attempts, None, cached=False, billed=billed)
+            self.cache.put(name, request, outcome.completion)
+        save(outcome.completion, outcome.attempts, None, cached=False, billed=outcome.billed_usd)
         return True
-
-    @staticmethod
-    def _billed(model: ModelConfig, completion: Completion) -> float:
-        if model.free:
-            return 0.0
-        return model.list_cost(completion.input_tokens, completion.output_tokens) or 0.0
 
     def summarize(self, run_id: str) -> list[ModelSummary]:
         return summarize_rows(self.store.results(run_id))
