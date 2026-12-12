@@ -253,3 +253,55 @@ def test_quota_holds_under_a_thread_race(tmp_path: Path) -> None:
     for t in threads:
         t.join()
     assert len(taken) == 40
+
+
+# ---- quota day follows the provider's reset time zone ----
+
+import datetime as dt  # noqa: E402
+
+from switchyard.guards import provider_day  # noqa: E402
+
+
+def at(stamp: str) -> dt.datetime:
+    return dt.datetime.fromisoformat(stamp)
+
+
+@pytest.mark.parametrize(
+    ("stamp", "expected"),
+    [
+        ("2026-12-12T03:00:00+00:00", "2026-12-11"),  # 19:00 PST the day before
+        ("2026-12-12T07:59:00+00:00", "2026-12-11"),  # 23:59 PST
+        ("2026-12-12T08:00:00+00:00", "2026-12-12"),  # midnight PST (UTC-8 in winter)
+        ("2026-07-15T06:59:00+00:00", "2026-07-14"),  # 23:59 PDT
+        ("2026-07-15T07:00:00+00:00", "2026-07-15"),  # midnight PDT (UTC-7 in summer)
+    ],
+)
+def test_pacific_quota_day_handles_daylight_saving(stamp: str, expected: str) -> None:
+    assert provider_day("America/Los_Angeles", at(stamp)) == expected
+    assert provider_day("UTC", at(stamp)) == stamp[:10]
+
+
+def test_gemini_quota_does_not_reset_at_utc_midnight() -> None:
+    clock = {"now": at("2026-12-11T23:30:00+00:00")}
+    cat = catalog(requests_per_day=2, quota_timezone="America/Los_Angeles")
+    guard = QuotaGuard(Store(":memory:"), cat, clock=lambda: clock["now"])
+    guard.take("groq")
+    guard.take("groq")
+    clock["now"] = at("2026-12-12T01:00:00+00:00")  # a new UTC day, same Pacific day
+    with pytest.raises(QuotaExhausted):
+        guard.take("groq")
+    assert guard.day("groq") == "2026-12-11"
+    clock["now"] = at("2026-12-12T08:00:00+00:00")  # the provider's own midnight
+    guard.take("groq")
+    assert guard.used("groq") == 1
+
+
+def test_unknown_quota_timezone_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="unknown time zone"):
+        catalog(quota_timezone="Mars/Olympus_Mons")
+
+
+def test_repository_catalog_uses_pacific_time_for_gemini() -> None:
+    cat = load_catalog(ROOT / "config" / "models.toml")
+    assert cat.providers["gemini"].quota_timezone == "America/Los_Angeles"
+    assert cat.providers["groq"].quota_timezone == "UTC"

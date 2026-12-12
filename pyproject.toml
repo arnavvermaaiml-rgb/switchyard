@@ -1,6 +1,6 @@
 [project]
 name = "switchyard"
-version = "0.0.1"
+version = "0.1.1"
 description = "Find the cheapest LLM that is provably no worse, then route to it and keep checking."
 readme = "README.md"
 license = "MIT"

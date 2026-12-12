@@ -136,7 +136,10 @@ def _quota(args: argparse.Namespace, store: Store) -> int:
     guard = QuotaGuard(store, catalog)
     for name, cfg in catalog.providers.items():
         limit = cfg.requests_per_day or "no limit"
-        print(f"{name:12} {guard.used(name):>5} / {limit} requests today (UTC)")
+        print(
+            f"{name:12} {guard.used(name):>5} / {limit} requests on {guard.day(name)} "
+            f"({cfg.quota_timezone} day)"
+        )
     return 0
 
 

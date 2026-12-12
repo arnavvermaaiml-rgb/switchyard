@@ -57,7 +57,7 @@ git clone https://github.com/arnavvermaaiml-rgb/switchyard.git
 cd switchyard
 git config core.hooksPath .githooks   # turn on the commit-msg hook
 uv sync                                # install Python 3.12 and dependencies
-uv run pytest --cov                    # 205 tests, offline
+uv run pytest --cov                    # 213 tests, offline
 uv run switchyard models               # the model catalog with prices and sources
 uv run switchyard leakage --dataset data/banking77
 ```

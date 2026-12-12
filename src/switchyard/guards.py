@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Callable, Iterable
+from zoneinfo import ZoneInfo
 
 from switchyard.catalog import Catalog, ModelConfig
 from switchyard.config import Settings
@@ -84,17 +85,39 @@ class SpendGuard:
         return float(row["spent_usd"]), float(row["reserved_usd"])
 
 
-def utc_day() -> str:
-    return dt.datetime.now(dt.UTC).date().isoformat()
+def utc_now() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
+
+
+def provider_day(timezone: str, now: dt.datetime) -> str:
+    """The calendar date in the provider's reset time zone. Handles daylight saving."""
+    return now.astimezone(ZoneInfo(timezone)).date().isoformat()
 
 
 class QuotaGuard:
-    """Counts requests per provider per UTC day and refuses at the daily limit."""
+    """Counts requests per provider per day and refuses at the daily limit.
 
-    def __init__(self, store: Store, catalog: Catalog, today: Callable[[], str] = utc_day) -> None:
+    "Day" is the provider's own quota day: Gemini, for example, resets at
+    midnight Pacific time, not midnight UTC.
+    """
+
+    def __init__(
+        self,
+        store: Store,
+        catalog: Catalog,
+        today: Callable[[], str] | None = None,
+        *,
+        clock: Callable[[], dt.datetime] = utc_now,
+    ) -> None:
         self._conn = store.conn
         self._catalog = catalog
-        self._today = today
+        self._fixed_today = today  # tests may pin the day directly
+        self._clock = clock
+
+    def day(self, provider: str) -> str:
+        if self._fixed_today is not None:
+            return self._fixed_today()
+        return provider_day(self._catalog.providers[provider].quota_timezone, self._clock())
 
     def take(self, provider: str) -> None:
         limit = self._catalog.providers[provider].requests_per_day
@@ -104,7 +127,7 @@ class QuotaGuard:
             "INSERT INTO quota (provider, day, requests) VALUES (?, ?, 1) "
             "ON CONFLICT (provider, day) DO UPDATE SET requests = requests + 1 "
             "WHERE requests < ?",
-            (provider, self._today(), limit),
+            (provider, self.day(provider), limit),
         )
         if cursor.rowcount != 1:
             raise QuotaExhausted(f"{provider}: daily limit of {limit} requests reached")
@@ -112,6 +135,6 @@ class QuotaGuard:
     def used(self, provider: str) -> int:
         row = self._conn.execute(
             "SELECT requests FROM quota WHERE provider = ? AND day = ?",
-            (provider, self._today()),
+            (provider, self.day(provider)),
         ).fetchone()
         return 0 if row is None else int(row["requests"])

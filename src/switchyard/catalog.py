@@ -8,9 +8,10 @@ from __future__ import annotations
 import datetime as dt
 import tomllib
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from switchyard.config import Settings
 from switchyard.providers.base import Provider
@@ -29,8 +30,19 @@ class ProviderConfig(BaseModel):
     requests_per_minute: int = Field(gt=0)
     requests_per_day: int | None = Field(default=None, gt=0)
     supports_seed: bool = True
+    # Time zone whose midnight resets the provider's daily quota.
+    quota_timezone: str = "UTC"
     # Fewer retries where a retry mostly burns a small daily quota.
     max_attempts: int | None = Field(default=None, gt=0)
+
+    @field_validator("quota_timezone")
+    @classmethod
+    def _known_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"unknown time zone {value!r}") from exc
+        return value
 
     @model_validator(mode="after")
     def _one_url_source(self) -> ProviderConfig:
