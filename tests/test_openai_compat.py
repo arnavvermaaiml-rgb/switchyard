@@ -22,6 +22,8 @@ from switchyard.providers.base import (
     ProviderTimeout,
     ProviderUnavailable,
     RateLimited,
+    StreamChunk,
+    StreamInterrupted,
 )
 from switchyard.providers.openai_compat import (
     DEFAULT_RETRY_AFTER_S,
@@ -225,3 +227,124 @@ async def test_429_keeps_the_provider_message(provider: OpenAICompatProvider) ->
     respx.post(URL).mock(return_value=httpx.Response(429, text='{"error": "upstream busy"}'))
     with pytest.raises(RateLimited, match="upstream busy"):
         await provider.complete(REQ)
+
+
+# --- streaming --------------------------------------------------------------
+
+
+def sse(*events: object, done: bool = True) -> bytes:
+    lines = [
+        f"{e}\n\n"
+        if isinstance(e, str) and e.startswith(":")
+        else f"data: {e if isinstance(e, str) else json.dumps(e)}\n\n"
+        for e in events
+    ]
+    if done:
+        lines.append("data: [DONE]\n\n")
+    return "".join(lines).encode()
+
+
+def delta(text: str | None = None, finish: str | None = None, role: bool = False) -> object:
+    d: dict[str, object] = {}
+    if role:
+        d["role"] = "assistant"
+    if text is not None:
+        d["content"] = text
+    return {"choices": [{"delta": d, "finish_reason": finish}]}
+
+
+async def collect(provider: OpenAICompatProvider) -> list[StreamChunk]:
+    return [chunk async for chunk in provider.stream(REQ)]
+
+
+@respx.mock
+async def test_stream_reads_sse_and_reports_usage(client: httpx.AsyncClient) -> None:
+    route = respx.post(URL).respond(
+        200,
+        content=sse(
+            delta("", role=True),
+            ": keep-alive",
+            delta("Hel"),
+            delta("lo", finish="stop"),
+            {"choices": [], "usage": {"prompt_tokens": 9, "completion_tokens": 2}},
+        ),
+    )
+    chunks = await collect(OpenAICompatProvider("p", BASE, client))
+    assert [c.text for c in chunks[:-1]] == ["Hel", "lo"]  # the empty role chunk is skipped
+    final = chunks[-1].final
+    assert final is not None and final.text == "Hello" and final.finish_reason == "stop"
+    assert (final.input_tokens, final.output_tokens, final.usage_estimated) == (9, 2, False)
+    assert json.loads(route.calls.last.request.content)["stream"] is True
+
+
+@respx.mock
+async def test_stream_reads_groq_usage(client: httpx.AsyncClient) -> None:
+    groq_last = {
+        "choices": [{"delta": {}, "finish_reason": "stop"}],
+        "x_groq": {"usage": {"prompt_tokens": 4, "completion_tokens": 1}},
+    }
+    respx.post(URL).respond(200, content=sse(delta("ok"), groq_last))
+    final = (await collect(OpenAICompatProvider("p", BASE, client)))[-1].final
+    assert final is not None and (final.input_tokens, final.output_tokens) == (4, 1)
+
+
+@respx.mock
+async def test_stream_without_usage_estimates_tokens(client: httpx.AsyncClient) -> None:
+    respx.post(URL).respond(200, content=sse(delta("abcdefgh", finish="length")))
+    final = (await collect(OpenAICompatProvider("p", BASE, client)))[-1].final
+    assert final is not None and final.usage_estimated and final.output_tokens == 2
+    assert final.finish_reason == "length"
+
+
+@respx.mock
+async def test_stream_cut_off_without_finish_is_interrupted(client: httpx.AsyncClient) -> None:
+    respx.post(URL).respond(200, content=sse(delta("half an"), done=False))
+    provider = OpenAICompatProvider("p", BASE, client)
+    got: list[str] = []
+    with pytest.raises(StreamInterrupted, match="without a finish_reason"):
+        async for chunk in provider.stream(REQ):
+            got.append(chunk.text)
+    assert got == ["half an"]
+
+
+@respx.mock
+async def test_stream_bad_json_chunk_is_malformed(client: httpx.AsyncClient) -> None:
+    respx.post(URL).respond(200, content=sse(delta("a"), "{not json"))
+    with pytest.raises(MalformedResponse, match="bad chunk"):
+        await collect(OpenAICompatProvider("p", BASE, client))
+
+
+@pytest.mark.parametrize(
+    "event",
+    [[1, 2], {"choices": [None]}, {"choices": [{"delta": {"content": 5}}]}],
+    ids=["not-object", "bad-choice", "non-string"],
+)
+@respx.mock
+async def test_stream_odd_chunks_are_malformed(client: httpx.AsyncClient, event: object) -> None:
+    respx.post(URL).respond(200, content=sse(event))
+    with pytest.raises(MalformedResponse):
+        await collect(OpenAICompatProvider("p", BASE, client))
+
+
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [(429, RateLimited), (401, AuthError), (503, ProviderUnavailable), (400, BadRequest)],
+)
+@respx.mock
+async def test_stream_error_status_maps_to_named_errors(
+    client: httpx.AsyncClient, status: int, error: type[ProviderError]
+) -> None:
+    respx.post(URL).respond(status, text="nope")
+    with pytest.raises(error):
+        await collect(OpenAICompatProvider("p", BASE, client))
+
+
+@respx.mock
+async def test_stream_timeout_and_dropped_connection(client: httpx.AsyncClient) -> None:
+    provider = OpenAICompatProvider("p", BASE, client)
+    respx.post(URL).mock(side_effect=httpx.ReadTimeout("slow"))
+    with pytest.raises(ProviderTimeout):
+        await collect(provider)
+    respx.post(URL).mock(side_effect=httpx.RemoteProtocolError("peer closed"))
+    with pytest.raises(StreamInterrupted):
+        await collect(provider)

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from collections.abc import Iterable, Mapping
+from collections.abc import AsyncIterator, Iterable, Mapping
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -26,6 +26,8 @@ from switchyard.providers.base import (
     ProviderTimeout,
     ProviderUnavailable,
     RateLimited,
+    StreamChunk,
+    StreamInterrupted,
 )
 
 Fault = Literal["timeout", "rate_limit", "outage", "malformed", "truncated"]
@@ -74,6 +76,27 @@ class MockProvider:
         self.calls = 0
 
     async def complete(self, request: CompletionRequest) -> Completion:
+        completion, _ = await self._respond(request, streaming=False)
+        return completion
+
+    async def stream(self, request: CompletionRequest) -> AsyncIterator[StreamChunk]:
+        """Send the same answer as complete(), one word per chunk.
+
+        The "truncated" fault sends half the words and then breaks the stream,
+        which is what a dropped connection looks like to the gateway.
+        """
+        completion, fault = await self._respond(request, streaming=True)
+        words = completion.text.split(" ")
+        cut = len(words) // 2 if fault == "truncated" else len(words)
+        for i, word in enumerate(words[: max(cut, 1)]):
+            yield StreamChunk(text=word if i == 0 else " " + word)
+        if fault == "truncated":
+            raise StreamInterrupted(f"{request.model}: stream dropped part way")
+        yield StreamChunk(final=completion)
+
+    async def _respond(
+        self, request: CompletionRequest, *, streaming: bool
+    ) -> tuple[Completion, Fault | None]:
         # Count before any await so concurrent calls each get a unique number.
         self.calls += 1
         call_number = self.calls
@@ -103,7 +126,7 @@ class MockProvider:
         words = text.split()
         if len(words) > request.max_tokens:
             text, finish = " ".join(words[: request.max_tokens]), "length"
-        if fault == "truncated":
+        if fault == "truncated" and not streaming:
             text, finish = text[: len(text) // 2], "length"
 
         input_tokens = sum(count_tokens(m.content) for m in request.messages)
@@ -111,7 +134,7 @@ class MockProvider:
         cost = (
             input_tokens * spec.input_usd_per_mtok + output_tokens * spec.output_usd_per_mtok
         ) / 1_000_000
-        return Completion(
+        completion = Completion(
             model=spec.name,
             text=text,
             input_tokens=input_tokens,
@@ -120,6 +143,7 @@ class MockProvider:
             latency_ms=latency_ms,
             finish_reason=finish,
         )
+        return completion, fault
 
     def _answer(self, spec: MockModelSpec, prompt: str, seed: int | None) -> str:
         tag = hashlib.sha256(f"{spec.name}|{seed}|{prompt}".encode()).hexdigest()[:8]
