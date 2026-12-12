@@ -8,6 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 TaskType = Literal["classification", "extraction", "generation"]
 Split = Literal["dev", "test"]
+# Who wrote an example's input: the dataset author by hand, an LLM draft the author
+# then checked, or a public source. Reports show each origin as its own slice.
+Origin = Literal["author", "llm_draft", "public"]
 Scalar = str | int | float | bool | None
 
 
@@ -22,6 +25,7 @@ class Example(BaseModel):
     slices: tuple[str, ...] = ()
     # Set when the source already has official splits. Otherwise assigned by hash.
     split: Split | None = None
+    written_by: Origin | None = None
 
 
 class Manifest(BaseModel):
@@ -36,6 +40,9 @@ class Manifest(BaseModel):
     citation: str | None = None
     labels: tuple[str, ...] | None = None
     system_prompt: str | None = None
+    # Or read the system prompt from a file in the dataset folder (one source of truth
+    # for a long policy text). The file's bytes are part of the dataset hash.
+    system_prompt_file: str | None = None
     prompt_template: str
     max_tokens: int = Field(default=256, gt=0)
     test_fraction: float = Field(default=0.5, gt=0, lt=1)
@@ -43,6 +50,8 @@ class Manifest(BaseModel):
 
     @model_validator(mode="after")
     def _check(self) -> Manifest:
+        if self.system_prompt is not None and self.system_prompt_file is not None:
+            raise ValueError("give system_prompt or system_prompt_file, not both")
         if "{input}" not in self.prompt_template:
             raise ValueError("prompt_template must contain {input}")
         if self.task == "classification":

@@ -145,6 +145,12 @@ class Store:
         ).fetchone()
         return None if row is None else dict(json.loads(row["config_json"]))
 
+    def run_info(self, run_id: str) -> sqlite3.Row | None:
+        row: sqlite3.Row | None = self.conn.execute(
+            "SELECT * FROM runs WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        return row
+
     def save_result(self, row: ResultRow) -> None:
         data = asdict(row)
         cols = ", ".join(data)

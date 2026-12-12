@@ -174,7 +174,9 @@ class Runner:
             if model.provider not in self.providers:
                 raise ValueError(f"no provider object for {model.provider!r}")
 
-        fingerprint = config.fingerprint(manifest)
+        # The data hash is recorded with the run, so a resumed run refuses changed data
+        # and a routing policy can say exactly which data it rests on.
+        fingerprint = {**config.fingerprint(manifest), "dataset_sha256": dataset.sha256}
         if run_id is None:
             stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
             run_id = f"{manifest.name}-{config.split}-{stamp}-{config.config_hash(manifest)[:6]}"
@@ -339,37 +341,40 @@ class Runner:
         return model.list_cost(completion.input_tokens, completion.output_tokens) or 0.0
 
     def summarize(self, run_id: str) -> list[ModelSummary]:
-        by_model: dict[str, list[sqlite3.Row]] = {}
-        for row in self.store.results(run_id):
-            by_model.setdefault(row["model"], []).append(row)
-        out: list[ModelSummary] = []
-        for name, rows in sorted(by_model.items()):
-            correct = sum(1 for r in rows if r["correct"])
-            errors = sum(1 for r in rows if r["output"] is None)
-            costs = [r["list_usd"] for r in rows if r["output"] is not None]
-            list_usd = None if any(c is None for c in costs) else sum(float(c) for c in costs)
-            latencies = [
-                float(r["latency_ms"])
-                for r in rows
-                if r["latency_ms"] is not None and not r["cached"]
-            ]
-            out.append(
-                ModelSummary(
-                    model=name,
-                    rows=len(rows),
-                    correct=correct,
-                    errors=errors,
-                    accuracy=correct / len(rows),
-                    list_usd=list_usd,
-                    billed_usd=sum(float(r["billed_usd"]) for r in rows),
-                    cost_per_correct_usd=None
-                    if list_usd is None or correct == 0
-                    else list_usd / correct,
-                    p50_ms=percentile(latencies, 50),
-                    p95_ms=percentile(latencies, 95),
-                )
+        return summarize_rows(self.store.results(run_id))
+
+
+def summarize_rows(results: Sequence[sqlite3.Row]) -> list[ModelSummary]:
+    """Per-model accuracy, cost and latency from stored result rows."""
+    by_model: dict[str, list[sqlite3.Row]] = {}
+    for row in results:
+        by_model.setdefault(row["model"], []).append(row)
+    out: list[ModelSummary] = []
+    for name, rows in sorted(by_model.items()):
+        correct = sum(1 for r in rows if r["correct"])
+        errors = sum(1 for r in rows if r["output"] is None)
+        costs = [r["list_usd"] for r in rows if r["output"] is not None]
+        list_usd = None if any(c is None for c in costs) else sum(float(c) for c in costs)
+        latencies = [
+            float(r["latency_ms"]) for r in rows if r["latency_ms"] is not None and not r["cached"]
+        ]
+        out.append(
+            ModelSummary(
+                model=name,
+                rows=len(rows),
+                correct=correct,
+                errors=errors,
+                accuracy=correct / len(rows),
+                list_usd=list_usd,
+                billed_usd=sum(float(r["billed_usd"]) for r in rows),
+                cost_per_correct_usd=None
+                if list_usd is None or correct == 0
+                else list_usd / correct,
+                p50_ms=percentile(latencies, 50),
+                p95_ms=percentile(latencies, 95),
             )
-        return out
+        )
+    return out
 
 
 def summary_table(result: RunResult) -> str:
