@@ -12,7 +12,7 @@ SwitchYard has two parts. The first is a benchmark harness: you give it a labele
 
 Tools like LiteLLM, Portkey and OpenRouter let you set up routing rules by hand. I built SwitchYard because I wanted the rules to come from measured evidence, and to keep being checked after they are set.
 
-**Status: phase 2 of 6.** The harness runs real datasets through real free-tier and local models, and now turns the results into a routing decision with confidence intervals, or says "not enough evidence". The decision is written to a policy file that the gateway will read in phase 3. The full plan is in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
+**Status: phase 3 of 6.** The harness runs real datasets through real free-tier and local models, and turns the results into a routing decision with confidence intervals, or says "not enough evidence". The gateway now reads that decision and serves it: any OpenAI client can send `model="task:banking77"` and get an answer from the chosen model. It falls back when a model fails and logs every request, and the spend cap and daily quotas hold. The semantic cache and drift checks come in phases 4 and 5. The full plan is in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
 
 ## How it works
 
@@ -32,7 +32,9 @@ Here is one benchmark run from start to finish.
 
 **7. Reports and the policy file.** `switchyard report` writes a Markdown report, a JSON version and a quality-versus-cost plot. It covers each model's accuracy with an interval, cost per correct answer, p50 and p95 latency, how much results change between repeats, a verdict for each tagged slice (such as typos or mixed Hindi and English), and, on the test split, the decision again with leaked examples left out. `switchyard decide` writes the choice and all its evidence to `config/routing_policy.json`. A decision only counts as final if it came from a complete run on the locked test split, on data whose hash matches the run.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a diagram, and [docs/adr/](docs/adr/) for the reasons behind each design choice.
+**8. The gateway.** `switchyard serve` starts a web server with OpenAI's chat-completions API. A client points its OpenAI SDK at it and asks for `model="task:banking77"`. The gateway looks the task up in the policy file and tries the chosen model first, then the fallbacks the decision allowed. Each call goes through exactly the same guards as the harness, because both now share one call path. If a model times out, returns 429 or 5xx, or sends something unreadable, the gateway retries, then moves to the next model. A model that fails three times in a row is skipped for a minute (a circuit breaker). Streaming works too, but a stream can only switch models before its first piece of text: once the client has part of an answer, a failure ends the stream with an error instead of mixing two models' answers. Requests for things the gateway cannot do faithfully, like tools or JSON mode, are refused with a 400 that names the field. Every request gets one row in a log: which model answered, what failed on the way, tokens, cost and latency. The prompt is stored only as a hash, never as text. Response headers say which model answered and whether the decision behind it is only provisional.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams, and [docs/adr/](docs/adr/) for the reasons behind each design choice.
 
 ## Results
 
@@ -49,6 +51,8 @@ The tool kept the reference. On these 100 banking messages, none of the cheaper 
 
 The run also gave the per-example variance needed to size a test run. If a candidate were truly as good as the reference, about 255 to 789 test examples would be enough at a 5-point margin, depending on the model. At the gaps the pilot actually saw, no test size would make these candidates pass at 5 points. The full write-up, with the commands to reproduce it, is in [docs/runs/2026-12-12-phase2-pilot/](docs/runs/2026-12-12-phase2-pilot/README.md). The earlier phase 1 smoke run is in [docs/runs/2026-12-11-phase1-smoke.md](docs/runs/2026-12-11-phase1-smoke.md).
 
+**Phase 3 gateway checks (2026-12-13).** Twenty real BANKING77 dev messages went through the gateway with the OpenAI SDK as the client, five of them streamed. All 20 were served by gpt-oss-120b with no errors, and 18 were correct. Each gave the same label the harness got for that example in the pilot (20 of 20). With the local model made unreachable on purpose, the first three requests fell back to gpt-oss-20b after 3.5 to 4.7 seconds of retries. Then the circuit breaker skipped the dead model and requests took about 0.3 to 0.5 seconds. Against the offline mock, the gateway's own work per request was 1.35 ms at p50 and 2.34 ms at p95 (3.2 and 4.4 ms when streaming). That measurement first came out much worse and led to a real fix: every log write was waiting for this machine's spinning disk (ADR 0018). Billed cost: $0.00. Details and commands: [docs/runs/2026-12-13-phase3-gateway/](docs/runs/2026-12-13-phase3-gateway/README.md).
+
 ## Try it yourself
 
 You need [uv](https://docs.astral.sh/uv/), which installs the right Python (3.12) for you. The test suite runs offline and costs nothing.
@@ -58,7 +62,7 @@ git clone https://github.com/arnavvermaaiml-rgb/switchyard.git
 cd switchyard
 git config core.hooksPath .githooks   # turn on the commit-msg hook
 uv sync                                # install Python 3.12 and dependencies
-uv run pytest --cov                    # 312 tests, offline
+uv run pytest --cov                    # 431 tests, offline
 uv run switchyard models               # the model catalog with prices and sources
 uv run switchyard leakage --dataset data/banking77
 ```
@@ -78,16 +82,42 @@ uv run switchyard sample-size --run-id <id> --dataset data/banking77 --reference
 uv run switchyard decide      --run-id <id> --dataset data/banking77 --reference groq:openai/gpt-oss-120b
 ```
 
+To try the gateway without any keys, start it in mock mode. It uses the offline mock for every model, costs nothing, and keeps its own database so it never touches real quotas:
+
+```bash
+uv run switchyard serve --mock --port 8765 \
+  --policy docs/runs/2026-12-12-phase2-pilot/routing_policy.provisional.json
+```
+
+Then, from another terminal, use any OpenAI client:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8765/v1", api_key="unused")
+reply = client.chat.completions.create(
+    model="task:banking77", messages=[{"role": "user", "content": "I lost my card"}]
+)
+print(reply.model, reply.choices[0].message.content)
+```
+
+Leave out `--mock` to use real models with the keys in `.env`. `uv run switchyard requests` shows the latest requests. The gateway only listens on 127.0.0.1 unless `GATEWAY_API_KEY` is set.
+
 ## Limits
 
-- So far the only decision is a provisional one on 100 dev examples. A final decision needs a complete run on the locked test split.
+- So far the only decision is a provisional one on 100 dev examples. A final decision needs a complete run on the locked test split. I skipped that run for BANKING77, because the pilot shows the cheaper models are already beyond the margin, and I'm saving the free quota for QuickBite.
 - BANKING77 is the only dataset with examples. My own QuickBite dataset (a fictional food delivery app, with intent, extraction and refund tasks) has its label guide, refund policy and manifests, but no messages yet. So there are no slice results yet: BANKING77 has no slice tags.
 - The confidence intervals assume the examples are like the traffic the gateway will see. If real traffic is different, the guarantee does not carry over.
 - With one labeller, label agreement (Cohen's kappa) will measure how consistent I am, not whether I am right.
 - Groq's and Gemini's free-plan limits are not on their public limit pages, so my limits for them are conservative guesses.
 - List prices go stale. The local model's list price is the price of the same model hosted elsewhere, not my real hardware cost.
 - Free-tier providers change without warning. A run on a bad day can be incomplete, and resuming it later mixes two days of provider behaviour.
+- The gateway does text chat only: no tools, JSON mode, images or stop sequences. The routing evidence holds only if clients send the same prompt the harness measured.
+- When a model is down, the first few requests pay for its retries (3.5 to 4.7 seconds each in my check) before the circuit breaker steps in. The breaker lives in memory and resets when the gateway restarts.
+- A policy that kept the reference has no fallbacks, so if that model is down, clients get a 503. That is on purpose: the cheaper models were not shown to be good enough.
+- Paid requests wait for two disk syncs on the event loop. Paid calls are off by default.
+- The overhead numbers come from one client sending one request at a time. A load test with many clients is still to come.
 
 ## What I would do next
 
-Phase 3 builds the gateway: an OpenAI-compatible endpoint that reads the routing policy, sends each request to the chosen model, falls back in order when a call fails, logs every request and enforces the spend cap. Alongside it, I will write and label the QuickBite messages, so the harness gets a domain dataset with slices and two harder tasks.
+Phase 4 adds a semantic cache to the gateway. Answering a new message from a cached answer to a similar one saves a call, but "I want a refund for order 123" and "I want a refund for order 124" are similar and need different answers. So the cache needs a similarity threshold per task, a set of hard negatives like that pair, and a measured false-hit rate before it is switched on. Tasks where any wrong reuse is unacceptable, like refund amounts, will be excluded. Alongside it, I will write and label the QuickBite messages.

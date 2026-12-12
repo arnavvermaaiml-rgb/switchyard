@@ -27,8 +27,12 @@ class Settings(BaseModel):
     openrouter_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"
+    # Gateway. No key means only clients on this machine may connect.
+    gateway_api_key: SecretStr | None = None
+    gateway_require_final: bool = False
+    gateway_max_tokens: int = Field(default=4096, gt=0)
 
-    @field_validator("allow_paid_calls", mode="before")
+    @field_validator("allow_paid_calls", "gateway_require_final", mode="before")
     @classmethod
     def _parse_bool(cls, value: object) -> object:
         # pydantic accepts many spellings; we only accept a small, obvious set.
@@ -41,7 +45,9 @@ class Settings(BaseModel):
             raise ValueError(f"expected true/false, got {value!r}")
         return value
 
-    @field_validator("groq_api_key", "openrouter_api_key", "gemini_api_key", mode="before")
+    @field_validator(
+        "groq_api_key", "openrouter_api_key", "gemini_api_key", "gateway_api_key", mode="before"
+    )
     @classmethod
     def _empty_is_none(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value
@@ -55,6 +61,9 @@ ENV_VARS: dict[str, str] = {
     "OPENROUTER_API_KEY": "openrouter_api_key",
     "GEMINI_API_KEY": "gemini_api_key",
     "OLLAMA_BASE_URL": "ollama_base_url",
+    "GATEWAY_API_KEY": "gateway_api_key",
+    "GATEWAY_REQUIRE_FINAL": "gateway_require_final",
+    "GATEWAY_MAX_TOKENS": "gateway_max_tokens",
 }
 
 

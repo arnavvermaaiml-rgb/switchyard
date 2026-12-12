@@ -1,10 +1,13 @@
-"""SQLite storage for runs, results, spend, quotas, test-set access and the cache."""
+"""SQLite storage for runs, results, spend, quotas, test-set access, the cache and the
+gateway's request log."""
 
 from __future__ import annotations
 
 import datetime as dt
 import json
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -70,6 +73,28 @@ CREATE TABLE IF NOT EXISTS cache (
     usage_estimated INTEGER NOT NULL,
     created_at    TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS requests (
+    request_id      TEXT PRIMARY KEY,
+    created_at      TEXT NOT NULL,
+    task            TEXT,
+    requested_model TEXT NOT NULL,
+    served_model    TEXT,
+    status_code     INTEGER NOT NULL,
+    outcome         TEXT NOT NULL,
+    policy_status   TEXT,
+    stream          INTEGER NOT NULL,
+    tried_json      TEXT NOT NULL,
+    input_tokens    INTEGER,
+    output_tokens   INTEGER,
+    usage_estimated INTEGER,
+    list_usd        REAL,
+    billed_usd      REAL NOT NULL,
+    latency_ms      REAL NOT NULL,
+    upstream_ms     REAL,
+    prompt_sha256   TEXT NOT NULL,
+    error           TEXT
+);
+CREATE INDEX IF NOT EXISTS requests_by_time ON requests (created_at);
 """
 
 
@@ -100,6 +125,30 @@ class ResultRow:
     retry_errors: str | None = None  # e.g. "RateLimited,ProviderTimeout"
 
 
+@dataclass(frozen=True)
+class RequestRow:
+    """One gateway request. The prompt is kept only as a hash, never as text."""
+
+    request_id: str
+    task: str | None
+    requested_model: str
+    served_model: str | None
+    status_code: int
+    outcome: str  # "ok", "interrupted", "client_error", "all_failed", "refused"
+    policy_status: str | None
+    stream: bool
+    tried_json: str
+    input_tokens: int | None
+    output_tokens: int | None
+    usage_estimated: bool | None
+    list_usd: float | None
+    billed_usd: float
+    latency_ms: float
+    upstream_ms: float | None
+    prompt_sha256: str
+    error: str | None = None
+
+
 # Columns added after a table was first created: (table, column, SQL type).
 MIGRATIONS: tuple[tuple[str, str, str], ...] = (("results", "retry_errors", "TEXT"),)
 
@@ -114,6 +163,11 @@ class Store:
         self.conn = sqlite3.connect(str(path), timeout=30, isolation_level=None)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
+        # In WAL mode, NORMAL cannot corrupt the database and loses nothing if the
+        # app crashes; only a power cut or OS crash can drop the last few commits.
+        # FULL would sync the disk on every commit: 47 ms at p50 on a spinning disk,
+        # on the gateway's request path. Money is the exception: see durable().
+        self.conn.execute("PRAGMA synchronous=NORMAL")
         self.conn.execute("PRAGMA busy_timeout=30000")
         self.conn.executescript(SCHEMA)
         self._migrate()
@@ -127,6 +181,19 @@ class Store:
 
     def close(self) -> None:
         self.conn.close()
+
+    @contextmanager
+    def durable(self) -> Iterator[None]:
+        """Commits inside this block are synced to disk before returning.
+
+        Used for spend reservations: a power cut must not forget money already
+        committed to, or the spend cap could be passed after a restart.
+        """
+        self.conn.execute("PRAGMA synchronous=FULL")
+        try:
+            yield
+        finally:
+            self.conn.execute("PRAGMA synchronous=NORMAL")
 
     # Runs and results
 
@@ -188,3 +255,21 @@ class Store:
             (dataset, config_hash),
         ).fetchone()
         return int(row["n"])
+
+    # Gateway request log
+
+    def log_request(self, row: RequestRow) -> None:
+        data = asdict(row)
+        cols = ", ".join(data)
+        marks = ", ".join("?" for _ in data)
+        self.conn.execute(
+            f"INSERT INTO requests ({cols}, created_at) VALUES ({marks}, ?)",
+            (*data.values(), utc_now()),
+        )
+
+    def recent_requests(self, limit: int = 20) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM requests ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
+            )
+        )

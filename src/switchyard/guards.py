@@ -45,6 +45,7 @@ def worst_case_cost(
 
 class SpendGuard:
     def __init__(self, store: Store, settings: Settings) -> None:
+        self._store = store
         self._conn = store.conn
         self._settings = settings
 
@@ -58,11 +59,12 @@ class SpendGuard:
             raise BudgetExceeded(f"{model.name} has no known price, so its cost has no bound")
         # One statement: check and reserve together, so concurrent callers cannot
         # both pass the check and then both spend.
-        cursor = self._conn.execute(
-            "UPDATE budget SET reserved_usd = reserved_usd + ? "
-            "WHERE id = 1 AND spent_usd + reserved_usd + ? <= ?",
-            (worst_case_usd, worst_case_usd, self._settings.spend_cap_usd),
-        )
+        with self._store.durable():
+            cursor = self._conn.execute(
+                "UPDATE budget SET reserved_usd = reserved_usd + ? "
+                "WHERE id = 1 AND spent_usd + reserved_usd + ? <= ?",
+                (worst_case_usd, worst_case_usd, self._settings.spend_cap_usd),
+            )
         if cursor.rowcount != 1:
             raise BudgetExceeded(
                 f"{model.name}: reserving ${worst_case_usd:.6f} would pass the "
@@ -74,11 +76,12 @@ class SpendGuard:
         """Swap a reservation for the real cost. Use actual_usd=0 to release it."""
         if reserved_usd == 0 and actual_usd == 0:
             return
-        self._conn.execute(
-            "UPDATE budget SET reserved_usd = MAX(0, reserved_usd - ?), "
-            "spent_usd = spent_usd + ? WHERE id = 1",
-            (reserved_usd, actual_usd),
-        )
+        with self._store.durable():
+            self._conn.execute(
+                "UPDATE budget SET reserved_usd = MAX(0, reserved_usd - ?), "
+                "spent_usd = spent_usd + ? WHERE id = 1",
+                (reserved_usd, actual_usd),
+            )
 
     def totals(self) -> tuple[float, float]:
         row = self._conn.execute("SELECT spent_usd, reserved_usd FROM budget").fetchone()

@@ -93,3 +93,12 @@ def test_env_file_round_trip(key: str, value: str) -> None:
 
 def test_real_booleans_pass_through() -> None:
     assert Settings(allow_paid_calls=True).allow_paid_calls is True
+
+
+def test_gateway_settings_parse_from_env() -> None:
+    s = load_settings(
+        {"GATEWAY_API_KEY": " ", "GATEWAY_REQUIRE_FINAL": "yes", "GATEWAY_MAX_TOKENS": "512"},
+        env_file=None,
+    )
+    assert s.gateway_api_key is None
+    assert s.gateway_require_final is True and s.gateway_max_tokens == 512

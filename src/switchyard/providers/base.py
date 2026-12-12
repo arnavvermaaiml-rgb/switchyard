@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Literal, Protocol
+from collections.abc import AsyncIterator
+from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -54,12 +55,36 @@ class Completion(BaseModel):
     usage_estimated: bool = False  # True when the provider sent no token counts
 
 
+class StreamChunk(BaseModel):
+    """One piece of a streamed answer. The last chunk carries the whole Completion."""
+
+    model_config = ConfigDict(frozen=True)
+
+    text: str = ""
+    final: Completion | None = None
+
+
 class Provider(Protocol):
     """Anything that can answer a CompletionRequest."""
 
     name: str
 
     async def complete(self, request: CompletionRequest) -> Completion: ...
+
+
+@runtime_checkable
+class StreamingProvider(Protocol):
+    """A provider that can also send its answer piece by piece.
+
+    stream() yields chunks with text, then exactly one chunk whose `final` is set.
+    It raises the same named errors as complete().
+    """
+
+    name: str
+
+    async def complete(self, request: CompletionRequest) -> Completion: ...
+
+    def stream(self, request: CompletionRequest) -> AsyncIterator[StreamChunk]: ...
 
 
 class ProviderError(Exception):
@@ -97,3 +122,7 @@ class AuthError(ProviderError):
 
 class PaymentRequired(ProviderError):
     """402: the provider wants money. Stop calling this model at once."""
+
+
+class StreamInterrupted(ProviderUnavailable):
+    """A stream stopped before the provider said it was finished."""

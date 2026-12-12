@@ -130,3 +130,13 @@ def _update() -> bool:
     import os
 
     return os.environ.get("UPDATE_GOLDEN") == "1"
+
+
+def test_load_policy_wraps_bad_shapes_in_policy_error(tmp_path: Path) -> None:
+    path = tmp_path / "p.json"
+    path.write_text("[1, 2]")
+    with pytest.raises(PolicyError, match="expected a JSON object"):
+        load_policy(path)
+    path.write_text('{"schema_version": 1, "tasks": {"t": {"task": "t"}}}')
+    with pytest.raises(PolicyError, match="invalid field"):
+        load_policy(path)

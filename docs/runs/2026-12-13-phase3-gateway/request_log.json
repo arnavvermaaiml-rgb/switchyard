@@ -1,0 +1,732 @@
+[
+ {
+  "request_id": "chatcmpl-0cfb1dd328714eccab57bb2832112f97",
+  "created_at": "2026-12-12T21:31:54+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 509,
+  "output_tokens": 29,
+  "usage_estimated": 0,
+  "list_usd": 5.624999999999999e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 635.7639429988922,
+  "upstream_ms": 550.9498259998509,
+  "prompt_sha256": "d9ce459da8ea500e747cbccdd00fc21c1add9d1f961d533186b25b767eb874cd",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-da098d7c357f4dc8aad89cb37aecc5ae",
+  "created_at": "2026-12-12T21:31:54+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 513,
+  "output_tokens": 26,
+  "usage_estimated": 0,
+  "list_usd": 5.553e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 176.3405470046564,
+  "upstream_ms": 175.71083599614212,
+  "prompt_sha256": "b6c67abcda88504e4a5cf0bb1f417610770fb4c24794df2a2f3f93cde7a4e450",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-ef1eb7e0a0f14b2f98c758de2915ecaa",
+  "created_at": "2026-12-12T21:31:54+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 513,
+  "output_tokens": 52,
+  "usage_estimated": 0,
+  "list_usd": 6.489e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 323.4832680027466,
+  "upstream_ms": 322.56496800255263,
+  "prompt_sha256": "e3e457d4d5aa25b12d3ac90455c34f19bcd483f6d3f9cce4cd3527bb7ec2f8e0",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-dbf6e20262714f978a0d9383d8fd81d9",
+  "created_at": "2026-12-12T21:31:55+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 1,
+  "input_tokens": 510,
+  "output_tokens": 64,
+  "usage_estimated": 0,
+  "list_usd": 6.894e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 579.1016440052772,
+  "upstream_ms": 577.9849770042347,
+  "prompt_sha256": "1b939b0e2513b695400fe45d868f0b1cb74674a4ce8c244e71e29ecdd743f510",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-a0cf97dcbcc94db4872bace9cca48e39",
+  "created_at": "2026-12-12T21:31:55+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 515,
+  "output_tokens": 34,
+  "usage_estimated": 0,
+  "list_usd": 5.8590000000000007e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 546.9262519982294,
+  "upstream_ms": 546.4327200024854,
+  "prompt_sha256": "96e3536a427b1cfedc0aaf594264dad97163a6330f1f31e73128505ad74581e6",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-fd0eacc755e44668a4474de8ad1d4f27",
+  "created_at": "2026-12-12T21:31:56+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 512,
+  "output_tokens": 27,
+  "usage_estimated": 0,
+  "list_usd": 5.5799999999999994e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 200.76498099660967,
+  "upstream_ms": 200.28330400236882,
+  "prompt_sha256": "e432aee4fc4adb3a4fcfbce9d8b21d701eb237e1d7610234c8bbfd48cdfa6626",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-8f37e25c414b4923b5c377981b077590",
+  "created_at": "2026-12-12T21:31:56+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 517,
+  "output_tokens": 23,
+  "usage_estimated": 0,
+  "list_usd": 5.4810000000000005e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 396.6633890013327,
+  "upstream_ms": 395.9658429957926,
+  "prompt_sha256": "8fca09efd4727197ade3bf3327dc5f1df6a15584c063fc0d4d714bceda57eb98",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-42b0b5558b744d0d9c23ab8945811ea8",
+  "created_at": "2026-12-12T21:31:56+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 1,
+  "input_tokens": 513,
+  "output_tokens": 37,
+  "usage_estimated": 0,
+  "list_usd": 5.949e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 182.44540700106882,
+  "upstream_ms": 181.59050100075547,
+  "prompt_sha256": "8ff72837d0f20feb1e90bdd494ae92460694da7674d64ef1b9696de7cf6fd7fb",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-c7a6d1d610564451b0ee4768da509fd3",
+  "created_at": "2026-12-12T21:31:56+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 517,
+  "output_tokens": 29,
+  "usage_estimated": 0,
+  "list_usd": 5.697e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 219.44451500166906,
+  "upstream_ms": 218.90872000221862,
+  "prompt_sha256": "94214a590c5e3383d7f4ac3b99374cd058d2a2cbb21d8387bc1a091b9f066039",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-cd5e19f05e7a4697a1765dfc4277f6d4",
+  "created_at": "2026-12-12T21:31:57+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 513,
+  "output_tokens": 21,
+  "usage_estimated": 0,
+  "list_usd": 5.373e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 148.35053799470188,
+  "upstream_ms": 147.95017399592325,
+  "prompt_sha256": "e9cbb7d8ee857ce9c31d2e203222017772ca3f5d514395e62cb4b11c42970c4a",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-ed432520e2ee43bc8c927bc8018e7929",
+  "created_at": "2026-12-12T21:31:57+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 510,
+  "output_tokens": 35,
+  "usage_estimated": 0,
+  "list_usd": 5.85e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 542.0197049970739,
+  "upstream_ms": 541.239995000069,
+  "prompt_sha256": "80bcb872dd201ddcf6650e55458a61f92cbdee66dcdb3ad26992f494131451a8",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-45b95e23187041729c3a01944c8b1e77",
+  "created_at": "2026-12-12T21:31:57+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 1,
+  "input_tokens": 507,
+  "output_tokens": 58,
+  "usage_estimated": 0,
+  "list_usd": 6.650999999999998e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 227.71602000284474,
+  "upstream_ms": 226.289201003965,
+  "prompt_sha256": "01d24b89f398d83e607e6165081ae56e2042c3786bc38e1c7361fd05a4129616",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-07f79fcac7074e059f98ac1734f1ffc6",
+  "created_at": "2026-12-12T21:31:58+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 514,
+  "output_tokens": 24,
+  "usage_estimated": 0,
+  "list_usd": 5.49e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 387.94387000234565,
+  "upstream_ms": 386.8869700017967,
+  "prompt_sha256": "68358a974f19f17726bba481e0330b08c9d59feecf996a043dd23962b817c400",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-38c69010b7cc41b1af581fc83fb2479b",
+  "created_at": "2026-12-12T21:31:58+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 517,
+  "output_tokens": 21,
+  "usage_estimated": 0,
+  "list_usd": 5.4090000000000006e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 150.06849400378997,
+  "upstream_ms": 149.21326599869644,
+  "prompt_sha256": "85d7d52b7363790fd536779cbc70acbfc0c1b95bce45619811c949e42b28f32d",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-554895bffd714928b18ea218adc2b560",
+  "created_at": "2026-12-12T21:31:58+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 514,
+  "output_tokens": 33,
+  "usage_estimated": 0,
+  "list_usd": 5.814e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 172.62776700226823,
+  "upstream_ms": 171.90195099828998,
+  "prompt_sha256": "c1fb91c9979d5b3ed1f3bf6d2a39817b86acdeac8a84276c6350d4dfb3cc0a67",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-e534a3c7d57749b5ba12f3b75be91514",
+  "created_at": "2026-12-12T21:31:58+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 1,
+  "input_tokens": 512,
+  "output_tokens": 21,
+  "usage_estimated": 0,
+  "list_usd": 5.364e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 156.54806699603796,
+  "upstream_ms": 155.96063200064236,
+  "prompt_sha256": "f2238df1431632fcec1c8048bcfcc9bc69714ea163e5434eefa94869507b5589",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-0c65b963f72344059fcc038b977d13a6",
+  "created_at": "2026-12-12T21:31:58+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 514,
+  "output_tokens": 22,
+  "usage_estimated": 0,
+  "list_usd": 5.418e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 164.47405500366585,
+  "upstream_ms": 164.05452499748208,
+  "prompt_sha256": "2835ca110856981c1c1cd08168a3a5178ad93628d264d2fe95812abe3eec366e",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-2f6f0b3bcb724fb8987a424c868cc228",
+  "created_at": "2026-12-12T21:31:59+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 517,
+  "output_tokens": 21,
+  "usage_estimated": 0,
+  "list_usd": 5.4090000000000006e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 145.05935600027442,
+  "upstream_ms": 144.22830999683356,
+  "prompt_sha256": "cc76c352d62975b4134c0a03bd698c694228d86b1d0faf092b6656a939fcc3e3",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-7cfd42e5674e4918b9e6946fb3559ec3",
+  "created_at": "2026-12-12T21:31:59+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 515,
+  "output_tokens": 24,
+  "usage_estimated": 0,
+  "list_usd": 5.499e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 502.9488369982573,
+  "upstream_ms": 502.04761599889025,
+  "prompt_sha256": "d64bd602a71a782228bc8da8db9d8aa6cc684e8131a3a465175ad5ef591c49cd",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-90c07c7bbac6459d919a88ea76b72736",
+  "created_at": "2026-12-12T21:32:00+00:00",
+  "task": "banking77",
+  "requested_model": "task:banking77",
+  "served_model": "groq:openai/gpt-oss-120b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 1,
+  "input_tokens": 546,
+  "output_tokens": 43,
+  "usage_estimated": 0,
+  "list_usd": 6.462e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 519.1684930032352,
+  "upstream_ms": 518.6692839997704,
+  "prompt_sha256": "f90bfcc86af09299ac0ea0df9b516613faf9bb0f43ee36c36ee08b6eb9d351e2",
+  "error": null,
+  "tried": [
+   {
+    "model": "groq:openai/gpt-oss-120b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-dc5a0b3f520e4cafb86a510be195796f",
+  "created_at": "2026-12-12T21:32:29+00:00",
+  "task": "fault-demo",
+  "requested_model": "task:fault-demo",
+  "served_model": "groq:openai/gpt-oss-20b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 509,
+  "output_tokens": 20,
+  "usage_estimated": 0,
+  "list_usd": 1.787e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 4577.122506998421,
+  "upstream_ms": 483.8652910038945,
+  "prompt_sha256": "d9ce459da8ea500e747cbccdd00fc21c1add9d1f961d533186b25b767eb874cd",
+  "error": null,
+  "tried": [
+   {
+    "model": "ollama:llama3.2:3b",
+    "result": "failed",
+    "error": "ProviderUnavailable: ollama: ConnectError",
+    "attempts": 4
+   },
+   {
+    "model": "groq:openai/gpt-oss-20b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-c745249d1f5644ec9d7f23a693bc2860",
+  "created_at": "2026-12-12T21:32:32+00:00",
+  "task": "fault-demo",
+  "requested_model": "task:fault-demo",
+  "served_model": "groq:openai/gpt-oss-20b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 513,
+  "output_tokens": 25,
+  "usage_estimated": 0,
+  "list_usd": 1.864e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 3457.561972994881,
+  "upstream_ms": 544.1570830007549,
+  "prompt_sha256": "b6c67abcda88504e4a5cf0bb1f417610770fb4c24794df2a2f3f93cde7a4e450",
+  "error": null,
+  "tried": [
+   {
+    "model": "ollama:llama3.2:3b",
+    "result": "failed",
+    "error": "ProviderUnavailable: ollama: ConnectError",
+    "attempts": 4
+   },
+   {
+    "model": "groq:openai/gpt-oss-20b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-91114bc2debc4717932ab03a1b299bc9",
+  "created_at": "2026-12-12T21:32:36+00:00",
+  "task": "fault-demo",
+  "requested_model": "task:fault-demo",
+  "served_model": "groq:openai/gpt-oss-20b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 513,
+  "output_tokens": 112,
+  "usage_estimated": 0,
+  "list_usd": 2.995e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 3867.4195950006833,
+  "upstream_ms": 555.717723997077,
+  "prompt_sha256": "e3e457d4d5aa25b12d3ac90455c34f19bcd483f6d3f9cce4cd3527bb7ec2f8e0",
+  "error": null,
+  "tried": [
+   {
+    "model": "ollama:llama3.2:3b",
+    "result": "failed",
+    "error": "ProviderUnavailable: ollama: ConnectError",
+    "attempts": 4
+   },
+   {
+    "model": "groq:openai/gpt-oss-20b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-d3a1b23e2b7b401b8e0f7ffb054aedda",
+  "created_at": "2026-12-12T21:32:36+00:00",
+  "task": "fault-demo",
+  "requested_model": "task:fault-demo",
+  "served_model": "groq:openai/gpt-oss-20b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 0,
+  "input_tokens": 510,
+  "output_tokens": 52,
+  "usage_estimated": 0,
+  "list_usd": 2.206e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 320.9937549981987,
+  "upstream_ms": 319.34095899487147,
+  "prompt_sha256": "1b939b0e2513b695400fe45d868f0b1cb74674a4ce8c244e71e29ecdd743f510",
+  "error": null,
+  "tried": [
+   {
+    "model": "ollama:llama3.2:3b",
+    "result": "skipped",
+    "error": "ModelHalted: ollama:llama3.2:3b is skipped for 59s more: 3 failures in a row, last: ProviderUnavailable: ollama: ConnectError",
+    "attempts": 0
+   },
+   {
+    "model": "groq:openai/gpt-oss-20b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ },
+ {
+  "request_id": "chatcmpl-302b9f8dca0340d8a39948e7e68ac3a9",
+  "created_at": "2026-12-12T21:32:37+00:00",
+  "task": "fault-demo",
+  "requested_model": "task:fault-demo",
+  "served_model": "groq:openai/gpt-oss-20b",
+  "status_code": 200,
+  "outcome": "ok",
+  "policy_status": "provisional",
+  "stream": 1,
+  "input_tokens": 515,
+  "output_tokens": 32,
+  "usage_estimated": 0,
+  "list_usd": 1.961e-05,
+  "billed_usd": 0.0,
+  "latency_ms": 466.56797099421965,
+  "upstream_ms": 465.47647300030803,
+  "prompt_sha256": "96e3536a427b1cfedc0aaf594264dad97163a6330f1f31e73128505ad74581e6",
+  "error": null,
+  "tried": [
+   {
+    "model": "ollama:llama3.2:3b",
+    "result": "skipped",
+    "error": "ModelHalted: ollama:llama3.2:3b is skipped for 59s more: 3 failures in a row, last: ProviderUnavailable: ollama: ConnectError",
+    "attempts": 0
+   },
+   {
+    "model": "groq:openai/gpt-oss-20b",
+    "result": "ok",
+    "error": null,
+    "attempts": 1
+   }
+  ]
+ }
+]

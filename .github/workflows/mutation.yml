@@ -22,14 +22,15 @@ jobs:
       - name: Install
         run: uv sync --locked
 
-      - name: Mutate the routing decision and run its tests
+      - name: Mutate the routing decision and the gateway's routing and fallback
         run: uv run mutmut run
 
       - name: Fail if more mutants survive than the known equivalent ones
-        # 10 survivors are equivalent mutants (sqlite3.Row ignores key case, and two
-        # dict.get defaults give the same result); see docs/adr/0010.
+        # 11 survivors are equivalent mutants: in decide.py, sqlite3.Row ignores key
+        # case and two dict.get defaults give the same result (docs/adr/0010); in
+        # gateway/routing.py, the starting file stamp None or "" never equals a real one.
         run: |
           uv run mutmut results --all true | awk -F': ' '{print $2}' | sort | uniq -c
           survived=$(uv run mutmut results | grep -c survived || true)
-          echo "survived: $survived (allowed: 10)"
-          test "$survived" -le 10
+          echo "survived: $survived (allowed: 11)"
+          test "$survived" -le 11

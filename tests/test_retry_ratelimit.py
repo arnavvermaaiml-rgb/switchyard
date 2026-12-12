@@ -16,7 +16,7 @@ from switchyard.providers.base import (
     ProviderUnavailable,
     RateLimited,
 )
-from switchyard.ratelimit import RateLimiter
+from switchyard.ratelimit import RateLimiter, SlotUnavailable
 from switchyard.retry import RetryPolicy, backoff_delay, call_with_retry
 
 
@@ -158,3 +158,37 @@ async def test_on_retry_hears_every_retried_error() -> None:
         fn, RetryPolicy(), sleep=FakeSleep(), on_retry=lambda e: heard.append(type(e).__name__)
     )
     assert heard == ["ProviderTimeout", "RateLimited"]
+
+
+async def test_bounded_wait_refuses_when_the_window_is_full() -> None:
+    clock = FakeClock()
+    limiter = RateLimiter(max_concurrency=10, per_minute=2, clock=clock, sleep=clock.sleep)
+    for _ in range(2):
+        async with limiter.slot(max_wait_s=5):
+            pass
+    with pytest.raises(SlotUnavailable, match="60s away"):
+        async with limiter.slot(max_wait_s=5):
+            pass
+    assert clock.now == 0.0  # refused at once, without sleeping
+    clock.now = 56.0  # the next start is 4s away: within the limit, so it waits
+    async with limiter.slot(max_wait_s=5):
+        assert clock.now == 60.0
+
+
+async def test_bounded_wait_refuses_when_every_slot_stays_busy() -> None:
+    limiter = RateLimiter(max_concurrency=1, per_minute=1000)
+    release = asyncio.Event()
+
+    async def hold() -> None:
+        async with limiter.slot():
+            await release.wait()
+
+    holder = asyncio.create_task(hold())
+    await asyncio.sleep(0)
+    with pytest.raises(SlotUnavailable, match="busy"):
+        async with limiter.slot(max_wait_s=0.05):
+            pass
+    release.set()
+    await holder
+    async with limiter.slot(max_wait_s=0.05):  # the slot was not leaked
+        pass

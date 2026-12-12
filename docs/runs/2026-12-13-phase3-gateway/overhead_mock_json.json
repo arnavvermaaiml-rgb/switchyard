@@ -1,0 +1,16 @@
+{
+  "requests": 300,
+  "stream": false,
+  "gateway_own_ms": {
+    "p50": 1.35,
+    "p95": 2.34,
+    "mean": 1.39
+  },
+  "upstream_ms": {
+    "p50": 28.97
+  },
+  "client_round_trip_ms": {
+    "p50": 34.59,
+    "p95": 44.67
+  }
+}
