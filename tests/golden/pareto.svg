@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" font-family="sans-serif" font-size="12">
+<rect width="720" height="420" fill="white"/>
+<text x="70" y="18" font-size="14">Accuracy vs list cost per call: run-x</text>
+<rect x="70" y="30" width="430" height="330" fill="none" stroke="#444"/>
+<line x1="70" y1="360.0" x2="500" y2="360.0" stroke="#ddd"/><text x="62" y="364.0" text-anchor="end">0%</text>
+<line x1="70" y1="294.0" x2="500" y2="294.0" stroke="#ddd"/><text x="62" y="298.0" text-anchor="end">20%</text>
+<line x1="70" y1="228.0" x2="500" y2="228.0" stroke="#ddd"/><text x="62" y="232.0" text-anchor="end">40%</text>
+<line x1="70" y1="162.0" x2="500" y2="162.0" stroke="#ddd"/><text x="62" y="166.0" text-anchor="end">60%</text>
+<line x1="70" y1="96.0" x2="500" y2="96.0" stroke="#ddd"/><text x="62" y="100.0" text-anchor="end">80%</text>
+<line x1="70" y1="30.0" x2="500" y2="30.0" stroke="#ddd"/><text x="62" y="34.0" text-anchor="end">100%</text>
+<line x1="70.0" y1="30" x2="70.0" y2="360" stroke="#ddd"/><text x="70.0" y="378" text-anchor="middle">1e-4</text>
+<line x1="285.0" y1="30" x2="285.0" y2="360" stroke="#ddd"/><text x="285.0" y="378" text-anchor="middle">1e-3</text>
+<line x1="500.0" y1="30" x2="500.0" y2="360" stroke="#ddd"/><text x="500.0" y="378" text-anchor="middle">1e-2</text>
+<text x="285.0" y="405" text-anchor="middle">mean list cost per call, US$ (log scale)</text><text x="18" y="195.0" text-anchor="middle" transform="rotate(-90 18 195.0)">accuracy</text>
+<polyline points="70.0,195.0 199.4,35.5" fill="none" stroke="#1f6feb" stroke-width="2" stroke-dasharray="5 4"/>
+<circle cx="70.0" cy="195.0" r="5" fill="#1f6feb"/>
+<circle cx="516" cy="42" r="4" fill="#1f6feb"/><text x="526" y="46">bad (50.0%)</text>
+<circle cx="199.4" cy="35.5" r="5" fill="#1f6feb"/>
+<circle cx="516" cy="60" r="4" fill="#1f6feb"/><text x="526" y="64">cheap (98.3%)</text>
+<circle cx="349.7" cy="35.5" r="5" fill="#888"/>
+<circle cx="516" cy="78" r="4" fill="#888"/><text x="526" y="82">ref (98.3%)</text>
+<text x="70" y="418" font-size="10">Not plotted (cost unknown): pricey</text>
+</svg>

@@ -1,0 +1,353 @@
+{
+  "run_id": "run-x",
+  "dataset": "toy",
+  "split": "test",
+  "run_status": "complete",
+  "created_at": "2026-12-12T09:00:00+00:00",
+  "dataset_sha256": "DATASET_SHA",
+  "run_dataset_sha256": "DATASET_SHA",
+  "decision": {
+    "reference": "ref",
+    "chosen": "cheap",
+    "fallbacks": [
+      "ref"
+    ],
+    "reason": "cheap is no worse than ref by more than 5% at 95% confidence, and costs less",
+    "config": {
+      "delta": 0.05,
+      "confidence": 0.95,
+      "min_examples": 30,
+      "max_error_rate": 0.05,
+      "iterations": 1000,
+      "seed": 0
+    },
+    "comparisons": [
+      {
+        "candidate": "bad",
+        "reference": "ref",
+        "n": 120,
+        "repeats": 2,
+        "reference_accuracy": 0.9833333333333333,
+        "candidate_accuracy": 0.5,
+        "diff": -0.48333333333333334,
+        "lower": -0.5583333333333333,
+        "upper": -0.4083333333333333,
+        "p_noninferior": 1.0,
+        "p_worse": 0.000999000999000999,
+        "mcnemar": {
+          "reference_only": 59,
+          "candidate_only": 1,
+          "p_value": 1.0581813203458523e-16
+        },
+        "verdict": "fail",
+        "reasons": [],
+        "p_adjusted": 1.0,
+        "tested": true
+      },
+      {
+        "candidate": "cheap",
+        "reference": "ref",
+        "n": 120,
+        "repeats": 2,
+        "reference_accuracy": 0.9833333333333333,
+        "candidate_accuracy": 0.9833333333333333,
+        "diff": 0.0,
+        "lower": -0.025208333333333145,
+        "upper": 0.025,
+        "p_noninferior": 0.001998001998001998,
+        "p_worse": 1.0,
+        "mcnemar": {
+          "reference_only": 1,
+          "candidate_only": 2,
+          "p_value": 1.0
+        },
+        "verdict": "pass",
+        "reasons": [],
+        "p_adjusted": 0.003996003996003996,
+        "tested": true
+      },
+      {
+        "candidate": "pricey",
+        "reference": "ref",
+        "n": 120,
+        "repeats": 2,
+        "reference_accuracy": 0.9833333333333333,
+        "candidate_accuracy": 0.9916666666666667,
+        "diff": 0.008333333333333333,
+        "lower": 0.0,
+        "upper": 0.025,
+        "p_noninferior": 0.000999000999000999,
+        "p_worse": 1.0,
+        "mcnemar": {
+          "reference_only": 0,
+          "candidate_only": 1,
+          "p_value": 1.0
+        },
+        "verdict": "pass",
+        "reasons": [],
+        "p_adjusted": 0.002997002997002997,
+        "tested": true
+      }
+    ]
+  },
+  "models": [
+    {
+      "model": "bad",
+      "examples": 120,
+      "accuracy": 0.5,
+      "ci_low": 0.4083333333333333,
+      "ci_high": 0.5835416666666665,
+      "mean_list_usd": 0.0001,
+      "summary": {
+        "model": "bad",
+        "rows": 240,
+        "correct": 120,
+        "errors": 0,
+        "accuracy": 0.5,
+        "list_usd": 0.024,
+        "billed_usd": 0.0,
+        "cost_per_correct_usd": 0.0002,
+        "p50_ms": 163.0,
+        "p95_ms": 217.0
+      },
+      "repeat_accuracy": [
+        0.5,
+        0.5
+      ],
+      "repeat_sd": 0.0,
+      "flip_rate": 0.0
+    },
+    {
+      "model": "cheap",
+      "examples": 120,
+      "accuracy": 0.9833333333333333,
+      "ci_low": 0.9583333333333334,
+      "ci_high": 1.0,
+      "mean_list_usd": 0.0004,
+      "summary": {
+        "model": "cheap",
+        "rows": 240,
+        "correct": 236,
+        "errors": 0,
+        "accuracy": 0.9833333333333333,
+        "list_usd": 0.096,
+        "billed_usd": 0.0,
+        "cost_per_correct_usd": 0.00040677966101694915,
+        "p50_ms": 163.0,
+        "p95_ms": 217.0
+      },
+      "repeat_accuracy": [
+        0.9916666666666667,
+        0.975
+      ],
+      "repeat_sd": 0.011785113019775828,
+      "flip_rate": 0.016666666666666666
+    },
+    {
+      "model": "pricey",
+      "examples": 120,
+      "accuracy": 0.9916666666666667,
+      "ci_low": 0.975,
+      "ci_high": 1.0,
+      "mean_list_usd": null,
+      "summary": {
+        "model": "pricey",
+        "rows": 240,
+        "correct": 238,
+        "errors": 0,
+        "accuracy": 0.9916666666666667,
+        "list_usd": null,
+        "billed_usd": 0.0,
+        "cost_per_correct_usd": null,
+        "p50_ms": 163.0,
+        "p95_ms": 217.0
+      },
+      "repeat_accuracy": [
+        0.9916666666666667,
+        0.9916666666666667
+      ],
+      "repeat_sd": 0.0,
+      "flip_rate": 0.0
+    },
+    {
+      "model": "ref",
+      "examples": 120,
+      "accuracy": 0.9833333333333333,
+      "ci_low": 0.9583333333333334,
+      "ci_high": 1.0,
+      "mean_list_usd": 0.002,
+      "summary": {
+        "model": "ref",
+        "rows": 240,
+        "correct": 236,
+        "errors": 0,
+        "accuracy": 0.9833333333333333,
+        "list_usd": 0.48,
+        "billed_usd": 0.0,
+        "cost_per_correct_usd": 0.002033898305084746,
+        "p50_ms": 163.0,
+        "p95_ms": 217.0
+      },
+      "repeat_accuracy": [
+        0.9833333333333333,
+        0.9833333333333333
+      ],
+      "repeat_sd": 0.0,
+      "flip_rate": 0.0
+    }
+  ],
+  "slices": {
+    "negation": [
+      {
+        "candidate": "bad",
+        "reference": "ref",
+        "n": 14,
+        "repeats": 2,
+        "reference_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "diff": 0.0,
+        "lower": 0.0,
+        "upper": 0.0,
+        "p_noninferior": 0.000999000999000999,
+        "p_worse": 1.0,
+        "mcnemar": {
+          "reference_only": 0,
+          "candidate_only": 0,
+          "p_value": 1.0
+        },
+        "verdict": "not_enough_evidence",
+        "reasons": [
+          "only 14 examples; at least 30 are needed"
+        ],
+        "p_adjusted": null,
+        "tested": false
+      },
+      {
+        "candidate": "cheap",
+        "reference": "ref",
+        "n": 14,
+        "repeats": 2,
+        "reference_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "diff": 0.0,
+        "lower": 0.0,
+        "upper": 0.0,
+        "p_noninferior": 0.000999000999000999,
+        "p_worse": 1.0,
+        "mcnemar": {
+          "reference_only": 0,
+          "candidate_only": 0,
+          "p_value": 1.0
+        },
+        "verdict": "not_enough_evidence",
+        "reasons": [
+          "only 14 examples; at least 30 are needed"
+        ],
+        "p_adjusted": null,
+        "tested": false
+      },
+      {
+        "candidate": "pricey",
+        "reference": "ref",
+        "n": 14,
+        "repeats": 2,
+        "reference_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "diff": 0.0,
+        "lower": 0.0,
+        "upper": 0.0,
+        "p_noninferior": 0.000999000999000999,
+        "p_worse": 1.0,
+        "mcnemar": {
+          "reference_only": 0,
+          "candidate_only": 0,
+          "p_value": 1.0
+        },
+        "verdict": "not_enough_evidence",
+        "reasons": [
+          "only 14 examples; at least 30 are needed"
+        ],
+        "p_adjusted": null,
+        "tested": false
+      }
+    ],
+    "typo": [
+      {
+        "candidate": "bad",
+        "reference": "ref",
+        "n": 80,
+        "repeats": 2,
+        "reference_accuracy": 0.975,
+        "candidate_accuracy": 0.5,
+        "diff": -0.475,
+        "lower": -0.575,
+        "upper": -0.375,
+        "p_noninferior": 1.0,
+        "p_worse": 0.000999000999000999,
+        "mcnemar": {
+          "reference_only": 39,
+          "candidate_only": 1,
+          "p_value": 7.457856554538012e-11
+        },
+        "verdict": "fail",
+        "reasons": [],
+        "p_adjusted": null,
+        "tested": true
+      },
+      {
+        "candidate": "cheap",
+        "reference": "ref",
+        "n": 80,
+        "repeats": 2,
+        "reference_accuracy": 0.975,
+        "candidate_accuracy": 0.975,
+        "diff": 0.0,
+        "lower": -0.0375,
+        "upper": 0.0375,
+        "p_noninferior": 0.02197802197802198,
+        "p_worse": 0.99000999000999,
+        "mcnemar": {
+          "reference_only": 1,
+          "candidate_only": 2,
+          "p_value": 1.0
+        },
+        "verdict": "pass",
+        "reasons": [],
+        "p_adjusted": null,
+        "tested": true
+      },
+      {
+        "candidate": "pricey",
+        "reference": "ref",
+        "n": 80,
+        "repeats": 2,
+        "reference_accuracy": 0.975,
+        "candidate_accuracy": 0.9875,
+        "diff": 0.0125,
+        "lower": 0.0,
+        "upper": 0.0375,
+        "p_noninferior": 0.000999000999000999,
+        "p_worse": 1.0,
+        "mcnemar": {
+          "reference_only": 0,
+          "candidate_only": 1,
+          "p_value": 1.0
+        },
+        "verdict": "pass",
+        "reasons": [],
+        "p_adjusted": null,
+        "tested": true
+      }
+    ]
+  },
+  "slice_sizes": {
+    "negation": 14,
+    "typo": 80
+  },
+  "leaked": null,
+  "leak_free": null,
+  "pareto": [
+    "bad",
+    "cheap"
+  ]
+}

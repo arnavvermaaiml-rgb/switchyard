@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "generated_by": "switchyard VERSION",
+  "tasks": {
+    "intent": {
+      "task": "intent",
+      "status": "final",
+      "status_reasons": [],
+      "chosen_model": "cheap",
+      "reference_model": "ref",
+      "fallbacks": [
+        "ref"
+      ],
+      "reason": "cheap is no worse than ref by more than 5% at 95% confidence, and costs less",
+      "delta": 0.05,
+      "confidence": 0.95,
+      "run_id": "run-1",
+      "split": "test",
+      "dataset_sha256": "abc",
+      "prices_checked": {
+        "bad": null,
+        "cheap": "2026-12-11",
+        "ref": "2026-12-11"
+      },
+      "decided_at": "2026-12-12T09:00:00+00:00",
+      "evidence": [
+        {
+          "candidate": "bad",
+          "verdict": "fail",
+          "n_examples": 60,
+          "repeats": 1,
+          "reference_accuracy": 1.0,
+          "candidate_accuracy": 0.0,
+          "diff": -1.0,
+          "lower": -1.0,
+          "upper": -1.0,
+          "p_noninferior": 1.0,
+          "p_adjusted": 1.0,
+          "mcnemar_p": 1.734723475976807e-18,
+          "mean_list_usd": 0.0001,
+          "reasons": []
+        },
+        {
+          "candidate": "cheap",
+          "verdict": "pass",
+          "n_examples": 60,
+          "repeats": 1,
+          "reference_accuracy": 1.0,
+          "candidate_accuracy": 1.0,
+          "diff": 0.0,
+          "lower": 0.0,
+          "upper": 0.0,
+          "p_noninferior": 0.001996007984031936,
+          "p_adjusted": 0.003992015968063872,
+          "mcnemar_p": 1.0,
+          "mean_list_usd": 0.0005,
+          "reasons": []
+        }
+      ]
+    }
+  }
+}
