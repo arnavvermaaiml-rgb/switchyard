@@ -12,7 +12,7 @@ SwitchYard has two parts. The first is a benchmark harness: you give it a labele
 
 Tools like LiteLLM, Portkey and OpenRouter let you set up routing rules by hand. I built SwitchYard because I wanted the rules to come from measured evidence, and to keep being checked after they are set.
 
-**Status: phase 1 of 6.** The harness core works. It runs real datasets through real free-tier and local models, scores every answer, tracks cost and latency, and stores everything in SQLite. The statistics that turn those results into a routing decision come in phase 2, and the gateway comes in phase 3. The full plan is in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
+**Status: phase 2 of 6.** The harness runs real datasets through real free-tier and local models, and now turns the results into a routing decision with confidence intervals, or says "not enough evidence". The decision is written to a policy file that the gateway will read in phase 3. The full plan is in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
 
 ## How it works
 
@@ -28,25 +28,26 @@ Here is one benchmark run from start to finish.
 
 **5. Scoring and storage.** Each answer is scored strictly. For classification, the answer has to name exactly one valid label. For extraction, the JSON fields are compared one by one. A truncated answer always counts as wrong. Every result is stored with its tokens, two costs and latency. "Billed" cost is what I actually paid. "List" cost is what the same tokens would cost at the model's paid price, which is what makes free models comparable. A call that fails is stored as a wrong answer, so failures count against the model. Finished rows are skipped when a run resumes, and an exact cache reuses answers across runs.
 
+**6. The decision.** This is the core of the project. Take the reference model (the one you would use today) and a cheaper candidate. For every example, I subtract the reference's score from the candidate's. With repeated runs, each model's score on an example is first averaged over the repeats. Then I resample the examples thousands of times (a bootstrap) to see how much that average difference could move on a different sample of the same kind of data. You pick a margin, say 5 points. The candidate **passes** only if I can say with 95% confidence that it is less than 5 points worse. It **fails** if it is clearly more than 5 points worse. Anything in between is **not enough evidence**. So is any comparison with fewer than 30 examples, more than 5% failed calls, or models that were not run on the same examples. With several candidates, a correction (Holm's) stops one of them passing by luck. The cheapest model that passes wins, measured by its actual cost per call.
+
+**7. Reports and the policy file.** `switchyard report` writes a Markdown report, a JSON version and a quality-versus-cost plot. It covers each model's accuracy with an interval, cost per correct answer, p50 and p95 latency, how much results change between repeats, a verdict for each tagged slice (such as typos or mixed Hindi and English), and, on the test split, the decision again with leaked examples left out. `switchyard decide` writes the choice and all its evidence to `config/routing_policy.json`. A decision only counts as final if it came from a complete run on the locked test split, on data whose hash matches the run.
+
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a diagram, and [docs/adr/](docs/adr/) for the reasons behind each design choice.
 
 ## Results
 
-So far there is one real run: a smoke test of 30 BANKING77 dev examples through four free models. Its job was to prove the harness works against real providers, not to compare models. With 30 examples, a gap of a few points is well within noise.
+**Phase 2 pilot (dev split, 100 examples, 2026-12-12).** This run sized the next one and tried the decision code on real results. Margin 5 points, reference `groq:openai/gpt-oss-120b`:
 
-| Model | Correct of 30 | List cost per correct answer | p50 latency | p95 latency |
+| Model | Correct of 100 | Difference from reference (one-sided 95% bounds) | Verdict | Mean list $/call |
 |---|---|---|---|---|
-| groq:openai/gpt-oss-120b | 27 | $0.000065 | 623 ms | 1913 ms |
-| groq:openai/gpt-oss-20b | 25 | $0.000025 | 577 ms | 1670 ms |
-| gemini:gemini-3.5-flash-lite | 25 | $0.000223 | 1665 ms | 14632 ms |
-| ollama:llama3.2:3b (local) | 16 | $0.000045 | 209 ms | 464 ms |
+| groq:openai/gpt-oss-120b (reference) | 84 | | | $0.000060 |
+| groq:openai/gpt-oss-20b | 75 | -9.0 points (-14.0 to -4.0) | not enough evidence | $0.000021 |
+| gemini:gemini-3.5-flash-lite | 72 | -12.0 points (-18.0 to -6.0) | fail | $0.000187 |
+| ollama:llama3.2:3b (local) | 46 | -38.0 points (-47.0 to -29.0) | fail | $0.000024 |
 
-Billed cost was $0.00. The run also surfaced real provider behaviour:
-- Gemini's older Flash-Lite model was refused for new users.
-- Gemini rejects a `seed` field.
-- OpenRouter's free Gemma models were overloaded upstream all day.
+The tool kept the reference. On these 100 banking messages, none of the cheaper models was shown to be within 5 points of it. The closest, gpt-oss-20b, is 9 points behind on its best estimate. Billed cost was $0.00. Because this was the dev split, the decision is marked provisional.
 
-The details, the exact command and the checks I did on these numbers are in [docs/runs/2026-12-11-phase1-smoke.md](docs/runs/2026-12-11-phase1-smoke.md).
+The run also gave the per-example variance needed to size a test run. If a candidate were truly as good as the reference, about 255 to 789 test examples would be enough at a 5-point margin, depending on the model. At the gaps the pilot actually saw, no test size would make these candidates pass at 5 points. The full write-up, with the commands to reproduce it, is in [docs/runs/2026-12-12-phase2-pilot/](docs/runs/2026-12-12-phase2-pilot/README.md). The earlier phase 1 smoke run is in [docs/runs/2026-12-11-phase1-smoke.md](docs/runs/2026-12-11-phase1-smoke.md).
 
 ## Try it yourself
 
@@ -57,7 +58,7 @@ git clone https://github.com/arnavvermaaiml-rgb/switchyard.git
 cd switchyard
 git config core.hooksPath .githooks   # turn on the commit-msg hook
 uv sync                                # install Python 3.12 and dependencies
-uv run pytest --cov                    # 213 tests, offline
+uv run pytest --cov                    # 312 tests, offline
 uv run switchyard models               # the model catalog with prices and sources
 uv run switchyard leakage --dataset data/banking77
 ```
@@ -69,14 +70,24 @@ uv run switchyard run --dataset data/banking77 --models groq:openai/gpt-oss-20b 
 uv run switchyard quota               # requests used today per provider
 ```
 
+Then turn a run into a decision. These commands read the stored results and make no calls:
+
+```bash
+uv run switchyard report      --run-id <id> --dataset data/banking77 --reference groq:openai/gpt-oss-120b
+uv run switchyard sample-size --run-id <id> --dataset data/banking77 --reference groq:openai/gpt-oss-120b
+uv run switchyard decide      --run-id <id> --dataset data/banking77 --reference groq:openai/gpt-oss-120b
+```
+
 ## Limits
 
-- There are no confidence intervals or routing decisions yet. The numbers above are raw counts on 30 examples.
-- Only one dataset (BANKING77, classification) is in the repo so far. Extraction and harder tasks, my own labeled domain data, and named slices come next.
+- So far the only decision is a provisional one on 100 dev examples. A final decision needs a complete run on the locked test split.
+- BANKING77 is the only dataset with examples. My own QuickBite dataset (a fictional food delivery app, with intent, extraction and refund tasks) has its label guide, refund policy and manifests, but no messages yet. So there are no slice results yet: BANKING77 has no slice tags.
+- The confidence intervals assume the examples are like the traffic the gateway will see. If real traffic is different, the guarantee does not carry over.
+- With one labeller, label agreement (Cohen's kappa) will measure how consistent I am, not whether I am right.
 - Groq's and Gemini's free-plan limits are not on their public limit pages, so my limits for them are conservative guesses.
 - List prices go stale. The local model's list price is the price of the same model hosted elsewhere, not my real hardware cost.
-- Free-tier providers change without warning. Retries and halts handle that, but a run on a bad day can be incomplete, and resuming it later mixes two days of provider behaviour.
+- Free-tier providers change without warning. A run on a bad day can be incomplete, and resuming it later mixes two days of provider behaviour.
 
 ## What I would do next
 
-Phase 2 adds the statistics. Paired bootstrap confidence intervals and McNemar's test compare models on the same examples. A non-inferiority test answers "is the cheap model worse than the reference by more than a margin I choose?", with three possible answers: yes, no, or not enough evidence. Phase 2 also adds per-slice reports, run-to-run variance from repeated runs, and a routing policy file that the gateway will read in phase 3.
+Phase 3 builds the gateway: an OpenAI-compatible endpoint that reads the routing policy, sends each request to the chosen model, falls back in order when a call fails, logs every request and enforces the spend cap. Alongside it, I will write and label the QuickBite messages, so the harness gets a domain dataset with slices and two harder tasks.
