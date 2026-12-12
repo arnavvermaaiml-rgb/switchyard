@@ -62,8 +62,12 @@ fail_under = 85
 show_missing = true
 
 [tool.mutmut]
-# Mutation testing on the routing decision: `uv run mutmut run`, then `uv run mutmut results`.
+# Mutation testing on the routing decision and the gateway's routing and fallback: `uv run mutmut run`, then `uv run mutmut results`.
 source_paths = ["src/switchyard"]
-only_mutate = ["src/switchyard/decide.py"]
-pytest_add_cli_args_test_selection = ["tests/test_decide.py"]
+only_mutate = [
+    "src/switchyard/decide.py",
+    "src/switchyard/gateway/routing.py",
+    "src/switchyard/gateway/fallback.py",
+]
+pytest_add_cli_args_test_selection = ["tests/test_decide.py", "tests/test_gateway_routing.py"]
 also_copy = ["tests"]
