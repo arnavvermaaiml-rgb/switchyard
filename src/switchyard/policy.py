@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from switchyard import __version__
 from switchyard.decide import Decision
@@ -140,11 +140,16 @@ def load_policy(path: Path) -> RoutingPolicy:
         data = json.loads(path.read_text("utf-8"))
     except json.JSONDecodeError as exc:
         raise PolicyError(f"{path}: not valid JSON ({exc.msg})") from exc
+    if not isinstance(data, dict):
+        raise PolicyError(f"{path}: expected a JSON object")
     if data.get("schema_version") != SCHEMA_VERSION:
         raise PolicyError(
             f"{path}: schema version {data.get('schema_version')!r}, expected {SCHEMA_VERSION}"
         )
-    return RoutingPolicy.model_validate(data)
+    try:
+        return RoutingPolicy.model_validate(data)
+    except ValidationError as exc:
+        raise PolicyError(f"{path}: {exc.error_count()} invalid field(s): {exc}") from exc
 
 
 def with_task(policy: RoutingPolicy, entry: TaskPolicy) -> RoutingPolicy:
