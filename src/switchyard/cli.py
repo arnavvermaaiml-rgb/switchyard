@@ -20,7 +20,7 @@ from switchyard.data.splits import SplitData
 from switchyard.decide import DecisionConfig, collect, decide
 from switchyard.guards import QuotaGuard
 from switchyard.labels import agreement_text, compare_passes, read_pass, write_disagreements
-from switchyard.policy import load_policy, save_policy, task_policy, with_task
+from switchyard.policy import PolicyError, load_policy, save_policy, task_policy, with_task
 from switchyard.report import ReportError, build_report, render_markdown, render_svg, report_json
 from switchyard.runner import RunConfig, Runner, summaries_json, summary_table
 from switchyard.stats import sample_size_noninferiority, variance
@@ -29,6 +29,8 @@ from switchyard.store import ResultRow, Store
 DEFAULT_DB = Path("runs/switchyard.sqlite")
 DEFAULT_POLICY = Path("config/routing_policy.json")
 DEFAULT_REPORTS = Path("runs/reports")
+# Mock traffic must never count against the real providers' daily quotas.
+MOCK_DB = Path("runs/mock-gateway.sqlite")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -85,6 +87,15 @@ def _parser() -> argparse.ArgumentParser:
 
     sub.add_parser("models", help="list the model catalog")
     sub.add_parser("quota", help="requests used today per provider")
+
+    serve = sub.add_parser("serve", help="run the OpenAI-compatible gateway")
+    serve.add_argument("--policy", type=Path, default=DEFAULT_POLICY)
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--mock", action="store_true", help="answer from the offline mock, $0")
+
+    reqs = sub.add_parser("requests", help="recent gateway requests")
+    reqs.add_argument("--limit", type=int, default=20)
     return p
 
 
@@ -297,10 +308,49 @@ def _quota(args: argparse.Namespace, store: Store) -> int:
     return 0
 
 
+def _serve(args: argparse.Namespace) -> int:
+    from switchyard.gateway.server import UnsafeBind, serve
+
+    try:
+        asyncio.run(
+            serve(
+                catalog=load_catalog(args.catalog),
+                settings=load_settings(),
+                db=MOCK_DB if args.mock and args.db == DEFAULT_DB else args.db,
+                policy_path=args.policy,
+                host=args.host,
+                port=args.port,
+                mock=args.mock,
+            )
+        )
+    except (UnsafeBind, PolicyError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def _requests(args: argparse.Namespace, store: Store) -> int:
+    rows = store.recent_requests(args.limit)
+    if not rows:
+        print("no gateway requests logged yet")
+        return 0
+    print(f"{'time (UTC)':<26} {'asked for':<28} {'served by':<30} {'status':>6} {'ms':>7}  tried")
+    for r in rows:
+        tried = " > ".join(f"{t['model']}:{t['result']}" for t in json.loads(r["tried_json"]))
+        print(
+            f"{r['created_at']:<26} {r['requested_model'][:28]:<28} "
+            f"{(r['served_model'] or '-')[:30]:<30} {r['status_code']:>6} "
+            f"{r['latency_ms']:>7.0f}  {tried or '-'}"
+        )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "run":
         return asyncio.run(_run(args))
+    if args.command == "serve":
+        return _serve(args)
     if args.command == "models":
         return _models(args)
     if args.command == "kappa":
@@ -312,6 +362,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "report": _report,
         "decide": _decide,
         "sample-size": _sample_size,
+        "requests": _requests,
     }
     try:
         return handlers[args.command](args, store)
